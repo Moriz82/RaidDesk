@@ -21,6 +21,7 @@ Options: `--no-browser`, `--port 5099`, `--data <folder>`.
 | Stash | What's in your stash, which quests you can hand in, which Hideout upgrades you can build, what's safe to sell. Lock items so they're never suggested for selling or hand-ins |
 | Hideout | Every station: set its level, see what the next level needs, what you already have, and which ones you can build now |
 | Quests | Every quest with its status; open one for objectives and counters. Correction buttons show on hover |
+| Items | Everything your quests, Hideout, story, wishlist and locks need, as a stash grid: have/need bottom-right, a green ring when it must be found in raid. Filter by what needs it, look up any item, add it to your wishlist or lock it. Your last item checks are at the top |
 | Story | Pick your ending, mark chapters and decisions, see what each choice loses you. Quest choices (finishing one fails another) with Kappa / Lightkeeper warnings |
 | Profile | Level, faction, trader levels, activity log, raids, options |
 
@@ -94,6 +95,10 @@ per quest id:
 - `hide`: objectives (`"objectiveId"`) or one map's spots (`"objectiveId@Customs"`) the map should never send you to.
 - `photos`: which wiki photos show each spot (`"objectiveId:spot"`, or `"objectiveId:spot@Map"` for one map's spot
   number), as `"#n"` (nth photo, from 0) or a piece of the caption. `[]` means none of them shows it.
+- `bring`: replaces the worked-out "take with you" list (`item` is an item id, name or short name; `count`, `label`,
+  `map` and `why` are optional), for quests where the data is wrong or silent (flares to carry through transits).
+- `keys`: keys the data doesn't list (same fields).
+- `conditionsOff`: objective ids whose generated condition line is wrong and shouldn't show.
 
 Edit it by hand and restart. The game data's own fail rules are shown too, e.g. Hot Wheels: its hidden helper
 objective put spots on the Customs trucks where marking fails the quest. Those spots are dropped, and the Customs
@@ -106,10 +111,27 @@ distance, body part, and what fails each quest. `GET /api/setup?tasks=a,b&map=` 
 ## Screenshot on the spot
 
 A screenshot in a raid taken standing on an objective's spot (within 3 m across and 2.5 m up or down) ticks that
-objective: visit, mark, plant, find-a-quest-item and use-item objectives of quests you're running. Being near isn't
+objective (a go-to zone counts anywhere inside it, like in game): visit, mark, plant, find-a-quest-item and use-item objectives of quests you're running. Being near isn't
 enough, so one screenshot never clears everything around you. An objective with several spots counts each spot once.
 When two quests' spots are about as close, a box asks which one you did. Otherwise a box says what was ticked, with
 Undo. Only quests you're running count; hidden objectives never do.
+
+## Item check (Shift + click)
+
+In Tarkov, hold Shift and click an item (stash, trader, container, flea). RaidDesk grabs a small piece of the screen
+around the mouse, reads it with Windows' text recognition and works out the item from its name (the hover tooltip)
+or its short-name label in the top-right corner, using the item's size in squares. A pop-up on this page says
+what to do with it: **Keep** (and for what: quest, Hideout level, story, wishlist, locked), **Keep for later**,
+**Spare** (you have more than everything needs), **Sell** (flea or trader, whichever pays clearly better, with the
+price per slot), or **Not needed**. It takes about half a second and closes by itself.
+
+- Only works when Tarkov is the window in front, and Tarkov has to run borderless or windowed (a fullscreen game
+  can't be captured).
+- It listens for the mouse with a low-level Windows mouse hook (the same kind RatScanner uses): it only sees
+  clicks, never changes them, and does nothing unless Shift is held over Tarkov. Turn it off on Profile.
+- On 180 test clicks on real stash screenshots it named 178 right; the misses were next to a panel edge or a
+  tooltip already on screen.
+- `GET /api/items/needed`, `GET /api/items/{id}/report`, `GET /api/itemchecks`, `POST /api/wishlist/{id}`.
 
 ## Spawn side and extracts
 
@@ -189,7 +211,8 @@ Windows PowerShell; nothing is installed) and matches them to tarkov.dev's item 
 ## Safety and privacy
 
 - Reads log files (read-only, shared so the game is never blocked) and your screenshots. Never moves, changes or deletes them.
-- Never touches the game process: no memory reading, no input, no hooks, no overlay, no admin rights.
+- Never touches the game process: no memory reading, no input, no overlay, no admin rights. The item check uses a
+  Windows mouse hook that only watches for Shift + click while Tarkov is in front, and copies that bit of the screen.
 - Network: public game data from json.tarkov.dev, item and map pictures from assets.tarkov.dev, tarkov.dev's map
   list and SPT's spawn and extract data (sp-tarkov) from raw.githubusercontent.com, and quest pages and photos from the wiki (escapefromtarkov.fandom.com,
   static.wikia.nocookie.net; only that image host is ever fetched). No account, nothing about you is sent.
@@ -243,7 +266,10 @@ RaidDesk\
   GameData\quest-notes.json  hand-checked how-to, warnings, hidden spots and photo picks per quest (see above)
   Planning\QuestGuide.cs     what to take for a quest, its conditions, and what fails it, in plain words
   Planning\SpotCheck.cs      which objective a screenshot taken on its spot ticks
-  wwwroot\                   the page (plain HTML/CSS/JS, no build step); taskcard.js is the hover quest card
+  Planning\ItemReport.cs     what an item is worth and what needs it, with a one-line verdict
+  Live\ItemCheckService.cs   Shift + click: mouse hook, screen grab, text reading
+  Stash\ItemLocator.cs       which item is under the mouse, from labels and item sizes
+  wwwroot\                   the page (plain HTML/CSS/JS, no build step); taskcard.js is the hover quest card, items.js the Items page and item pop-up
 RaidDesk.Tests\              unit tests for logs, rewards, stash matching, planning, quest notes and spot ticks
 ```
 
