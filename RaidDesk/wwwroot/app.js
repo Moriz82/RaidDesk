@@ -50,7 +50,7 @@ function haveClass(have, need) {
 
 // ---------- state and navigation ----------
 
-const VIEWS = ['now', 'map', 'stash', 'hideout', 'quests', 'story', 'profile'];
+const VIEWS = ['now', 'map', 'quests', 'items', 'stash', 'hideout', 'story', 'profile'];
 let state = null;
 let view = 'now';
 let maps = [];
@@ -90,6 +90,7 @@ async function render() {
       case 'hideout': return await renderHideout();
       case 'story': return await renderStory();
       case 'quests': return await renderQuests();
+      case 'items': return await renderItems();
       case 'profile': return await renderProfile();
     }
   } catch (e) {
@@ -763,6 +764,7 @@ async function renderProfile() {
       </section>
       <section><h2 class="h">Options</h2>
         <p><label><input type="checkbox" id="autoSwitch" ${s.settings.autoSwitchViews ? 'checked' : ''}> Show the map when a raid loads, and go back to Now after</label></p>
+        <p><label><input type="checkbox" id="itemCheck" ${s.settings.itemCheck !== false ? 'checked' : ''}> Item check: hold <kbd>Shift</kbd> and click an item in Tarkov to see its value and what needs it</label> <span class="note">reads the screen around the mouse; Tarkov must run borderless or windowed</span></p>
         <p><label>Turn your map marker by <input id="heading" type="number" step="90" value="${s.settings.headingOffset ?? 0}" style="width:70px"> degrees</label> <span class="note">if it points the wrong way</span></p>
       </section>
       <section><h2 class="h">How it works</h2>
@@ -788,6 +790,7 @@ async function renderProfile() {
   $('#pFaction').addEventListener('change', (e) => api.post('/api/profile', { faction: e.target.value || 'none' }));
   for (const sel of $$('select[data-trader]', main)) sel.addEventListener('change', () => api.post(`/api/traders/${sel.dataset.trader}`, { value: parseInt(sel.value, 10) }));
   $('#autoSwitch').addEventListener('change', (e) => api.post('/api/settings', { autoSwitchViews: e.target.checked }));
+  $('#itemCheck').addEventListener('change', (e) => api.post('/api/settings', { itemCheck: e.target.checked }));
   $('#heading').addEventListener('change', (e) => api.post('/api/settings', { headingOffset: parseFloat(e.target.value) || 0 }));
 }
 
@@ -811,8 +814,9 @@ function connect() {
   es.addEventListener('raid', async () => { await refreshState(); scheduleRender(['map', 'now']); });
   es.addEventListener('arena', async () => { await refreshState(); scheduleRender(['now']); });
   es.addEventListener('position', async () => { await refreshState(); spotToast(); onPosition(); });
-  es.addEventListener('progress', async () => { forgetCards(); await refreshState(); scheduleRender(['now', 'stash', 'hideout', 'quests', 'story', 'profile', 'map']); });
-  es.addEventListener('stash', async () => { await refreshState(); scheduleRender(['now', 'stash', 'hideout', 'story']); });
+  es.addEventListener('progress', async () => { forgetCards(); await refreshState(); scheduleRender(['now', 'stash', 'hideout', 'quests', 'story', 'profile', 'map', 'items']); });
+  es.addEventListener('stash', async () => { await refreshState(); scheduleRender(['now', 'stash', 'hideout', 'story', 'items']); });
+  es.addEventListener('itemcheck', () => onItemCheck());
   es.addEventListener('data', async () => { await loadMaps(); await refreshState(); scheduleRender(); });
   es.onerror = () => {
     const signal = $('#signal');

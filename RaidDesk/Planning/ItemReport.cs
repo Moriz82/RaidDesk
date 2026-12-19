@@ -109,6 +109,12 @@ public static class ItemReports
         else
             (verdict, kind) = (fleaBetter ? $"Sell on the flea, about {Money(flea!.Value)}" : $"Sell to {trader ?? "a trader"}, {Money(item.BestTraderPrice)}", "sell");
 
+        // Already holding more than everything needs (counted hand-ins only; "any of" ones can't be totalled).
+        var total = needNow + needLater;
+        if (kind is "keep" or "later" && total > 0 && have > total
+            && list.All(n => n.Kind is not ("keep" or "wishlist") && n.AnyOf == 1))
+            (verdict, kind) = ($"Spare: you have {have}, everything needs {total}. Extras sell for {Money(value)}", "spare");
+
         return new ItemReport(item.Id, item.Name, item.ShortName, item.IconLink, item.BackgroundColor, item.Width, item.Height,
             flea, item.NoFlea ? null : item.LastLowPrice, item.NoFlea, trader, item.BestTraderPrice, value / slots, value,
             have, needNow, needLater, list, verdict, kind);
