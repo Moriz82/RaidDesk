@@ -83,7 +83,7 @@ public static class GameDataParser
 
             var objectives = Arr(task, "objectives").Select(o =>
             {
-                var zones = Arr(o, "zones").Select(z => new ObjectiveZone(Str(z, "map"), V3(z, "position"), Outline(z))).ToArray();
+                var zones = Arr(o, "zones").Select(z => new ObjectiveZone(Str(z, "map"), V3(z, "position"), Outline(z))).Where(z => !Placeholder(z)).ToArray();
                 // A quest item to pick up has no zone, but tarkov.dev lists where it can lie: those spots go on the map.
                 if (zones.Length == 0)
                 {
@@ -104,7 +104,7 @@ public static class GameDataParser
                     MapIds: Ids(o, "maps"),
                     Zones: zones,
                     QuestItem: StrOrNull(o, "questItem") is { } qid && questItems.TryGetValue(qid, out var qn) ? qn : null,
-                    Needs: Needs(o));
+                    Needs: Needs(o, tr));
             }).ToArray();
 
             // Fail conditions other than "another quest's status": dying, killing the wrong target, the wrong place.
@@ -113,7 +113,7 @@ public static class GameDataParser
                 .Select(f => new FailRule(
                     Str(f, "id"), Str(f, "type"), Ids(f, "maps"),
                     Arr(f, "zones").Select(z => new ObjectiveZone(Str(z, "map"), V3(z, "position"), Outline(z))).ToArray(),
-                    Needs(f),
+                    Needs(f, tr),
                     Ids(f, "items") is { Length: > 0 } fi ? fi : Ids(f, "useAny")))
                 .ToArray();
             var failZones = failRules.SelectMany(f => f.Zones).ToArray();
@@ -168,9 +168,23 @@ public static class GameDataParser
 
     private static readonly System.Text.RegularExpressions.Regex BodyPartRx = new(@"([A-Za-z]+)$");
 
-    /// <summary>An objective's (or fail condition's) conditions: gear, weapon, time, distance, targets, keys.</summary>
-    private static ObjectiveNeeds Needs(JsonElement o)
+    /// <summary>Health effect names as a player says them ("ChronicStaminaFatigue" is the fatigue debuff).</summary>
+    private static string Effect(string e) => e switch
     {
+        "Stimulant" => "a stimulant active",
+        "ChronicStaminaFatigue" => "fatigue",
+        "Intoxication" => "intoxication (poisoned)",
+        _ => e.ToLowerInvariant(),
+    };
+
+    /// <summary>A zone at exactly 0,0,0 is a placeholder (a whole-map area), not a spot to mark.</summary>
+    private static bool Placeholder(ObjectiveZone z) => z.Position == default;
+
+    /// <summary>An objective's (or fail condition's) conditions: gear, weapon, time, distance, targets, keys.</summary>
+    private static ObjectiveNeeds Needs(JsonElement o, Dictionary<string, string> tr)
+    {
+        // Body parts only mean "hits to" on shoot objectives; tarkov.dev copies a health effect's parts up to the objective too.
+        var shoot = Str(o, "type") is "" or "shoot";
         string[] IdsOf(JsonElement e) => Values(e)
             .Select(x => x.ValueKind == JsonValueKind.String ? x.GetString()! : Str(x, "id"))
             .Where(s => s.Length > 0).ToArray();
@@ -197,7 +211,7 @@ public static class GameDataParser
         foreach (var (key, who) in new[] { ("healthEffect", "you"), ("playerHealthEffect", "you"), ("enemyHealthEffect", "target") })
         {
             if (!o.TryGetProperty(key, out var h) || h.ValueKind != JsonValueKind.Object) continue;
-            var fx = Parts(h, "effects");
+            var fx = Parts(h, "effects").Select(e => Effect(Tr(tr, e))).ToArray();
             if (fx.Length == 0) continue;
             var secs = h.TryGetProperty("time", out var tm) && tm.ValueKind == JsonValueKind.Object ? Num(tm, "value") : 0;
             health.Add($"{who}: {string.Join(" or ", fx)}{(secs > 0 ? $" for {secs:0} s" : "")}");
@@ -222,7 +236,7 @@ public static class GameDataParser
             Distance: distance,
             FromHour: timed ? (int)from!.Value : null,
             UntilHour: timed ? (int)until!.Value : null,
-            BodyParts: Parts(o, "bodyParts").Select(Part).Where(p => p.Length > 0).Distinct().ToArray(),
+            BodyParts: (shoot ? Parts(o, "bodyParts") : []).Select(Part).Where(p => p.Length > 0).Distinct().ToArray(),
             Targets: Arr(o, "targetNames").Select(t => t.GetString() ?? "").Where(t => t.Length > 0).ToArray(),
             HealthEffects: [.. health],
             ExitStatus: Arr(o, "exitStatus").Select(t => t.GetString() ?? "").Where(t => t.Length > 0).ToArray(),
@@ -435,7 +449,7 @@ public static class GameDataParser
                         var kind = containerKinds.GetValueOrDefault(Str(c, "lootContainer"), (Name: "Container", Kind: "container"));
                         return new MapPoint(kind.Name, kind.Kind, V3(c, "position"), []);
                     }).ToArray(),
-                    BtrStops: Arr(map, "btrStops").Select(b => new MapPoint(Tr(tr, Str(b, "name")), "btr", V3(b, "position"), [])).ToArray(),
+                    BtrStops: Arr(map, "btrStops").Select(b => new MapPoint(Tr(tr, Str(b, "name")), "btr", (b.TryGetProperty("position", out _) ? V3(b, "position") : V3Of(b)), [])).ToArray(),
                     Guns: Arr(map, "stationaryWeapons").Select(g => new MapPoint("Mounted gun", "gun", V3(g, "position"), [])).ToArray()));
         }
         return result;

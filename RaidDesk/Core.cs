@@ -92,6 +92,8 @@ public sealed class Settings
     public bool AutoSwitchViews { get; set; } = true;
     public bool OpenBrowserOnStart { get; set; } = true;
     public double HeadingOffset { get; set; }
+    /// <summary>Shift + left click on an item in game shows its value and what needs it here (reads a small screen area around the mouse).</summary>
+    public bool ItemCheck { get; set; } = true;
     public Dictionary<string, MapViewSettings> MapViews { get; set; } = new();
 }
 

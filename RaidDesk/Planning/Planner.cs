@@ -442,7 +442,10 @@ public static partial class Planner
             o.ItemIds.Take(6).Select(data.ItemName).Concat(o.ItemIds.Length > 6 ? [$"+{o.ItemIds.Length - 6} more"] : []).ToArray()))
             .ToArray();
 
-        var pendingMaps = objectives.Where(o => o.Done < o.Count).SelectMany(o => o.MapIds).ToHashSet();
+        // An "anywhere" objective (6+ maps) can be done on the maps the other objectives send you to, so it doesn't add the rest.
+        var pending = objectives.Where(o => o.Done < o.Count && o.MapIds.Length > 0).ToArray();
+        var placed = pending.Where(o => o.MapIds.Length < 6).ToArray();
+        var pendingMaps = (placed.Length > 0 ? placed : pending).SelectMany(o => o.MapIds).ToHashSet();
         if (task.MapId != null && pendingMaps.Count == 0) pendingMaps.Add(task.MapId);
 
         return new TaskView(

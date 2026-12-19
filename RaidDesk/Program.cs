@@ -44,6 +44,8 @@ builder.Services.AddHostedService<LogWatcher>();
 builder.Services.AddHostedService<ScreenshotWatcher>();
 builder.Services.AddSingleton<ArenaStore>();
 builder.Services.AddHostedService<ArenaWatcher>();
+builder.Services.AddSingleton<ItemCheckService>();
+builder.Services.AddHostedService(sp => sp.GetRequiredService<ItemCheckService>());
 
 var app = builder.Build();
 app.UseDefaultFiles();
@@ -185,6 +187,48 @@ app.MapGet("/api/items/search", (string q, GameDataService data) =>
         .ThenBy(i => i.Name.Length)
         .Take(12)
         .Select(i => new { i.Id, i.Name, i.ShortName, i.IconLink, bg = i.BackgroundColor }));
+});
+
+// Item checks (Shift + click on an item in game), newest first.
+app.MapGet("/api/itemchecks", (LiveState live) => live.ItemChecks);
+
+// For checking the item finder on a saved picture: a crop of the screen whose top-left is at (offsetX, offsetY).
+app.MapPost("/api/itemchecks/file", async (ItemCheckFileBody b, ItemCheckService check, LiveState live, EventHub hub, CancellationToken ct) =>
+{
+    if (!File.Exists(b.File)) return Results.NotFound();
+    var r = await check.IdentifyAsync(b.File, b.MouseX, b.MouseY, b.OffsetX, b.OffsetY, b.ScreenWidth, b.ScreenHeight, DateTimeOffset.Now, null, ct);
+    if (b.Show) { live.AddItemCheck(r); hub.Publish("itemcheck"); }
+    return Results.Ok(r);
+});
+
+// What an item is worth and what needs it.
+app.MapGet("/api/items/{id}/report", (string id, ItemCheckService check, GameDataService data) =>
+    data.Current is { } d && check.Report(d, id) is { } r ? Results.Ok(r) : Results.NotFound());
+
+// Every item something needs (quests, Hideout, story, wishlist, locked), with what you have and what it's worth.
+app.MapGet("/api/items/needed", (LiveState live, ProgressStore progress, GameDataService data, StashStore stash, StoryData story) =>
+{
+    if (data.Current is not { } d) return Results.StatusCode(503);
+    var p = progress.Snapshot(live.Mode);
+    var needs = ItemReports.Needs(d, p, story.NeedsFor(d, p));
+    var have = stash.Snapshot(live.Mode).Items;
+    var rows = needs.Keys
+        .Select(id => ItemReports.For(d, id, needs, have))
+        .Where(r => r != null)
+        .Select(r => r!)
+        .OrderByDescending(r => r.NeedNow > 0 || r.Needs.Any(n => n.Now))
+        .ThenByDescending(r => r.Needs.Any(n => n.FoundInRaid))
+        .ThenBy(r => r.Name)
+        .ToArray();
+    return Results.Ok(new { scannedAt = stash.Snapshot(live.Mode).ScannedAt, items = rows });
+});
+
+app.MapPost("/api/wishlist/{id}", (string id, CountBody body, LiveState live, ProgressStore progress, GameDataService data) =>
+{
+    if (data.Current is not { } d || !d.Items.ContainsKey(id)) return Results.NotFound();
+    progress.SetWish(live.Mode, id, body.Value);
+    hub.Publish("progress");
+    return Results.NoContent();
 });
 
 app.MapGet("/api/tasks", (LiveState live, ProgressStore progress, GameDataService data) =>
@@ -331,16 +375,26 @@ app.MapGet("/api/dev/quests", async (string? ids, LiveState live, ProgressStore 
         result.Add(new
         {
             v.Id, v.Name, v.Trader, v.Status, v.MinLevel, v.Kappa,
+            // The maps the raid planner files this quest under (Now page, Map rail).
+            plannerMaps = v.MapIds.Select(d.MapName).Distinct(),
             objectives = objectives.Select(o => new
             {
                 o.Id, o.Type, text = o.Description, o.Optional, o.Count,
-                items = o.ItemIds.Take(4).Select(d.ItemName),
+                items = o.ItemIds.Take(6).Select(d.ItemName),
+                itemCount = o.ItemIds.Length,
                 questItem = o.QuestItem,
                 maps = o.MapIds.Concat(o.Zones.Select(z => z.MapId)).Select(d.MapName).Distinct(),
                 spots = o.Zones.Length,
+                // How RaidDesk ticks it: a screenshot on the spot, the Tasks tab (counts/ticks/percent), or the logs when the quest ends.
+                tracking = SpotCheck.Ticks(o) && o.Zones.Length > 0
+                    ? $"screenshot on the spot ({(o.Count > 1 && o.Zones.Length > 1 ? "+1 per spot" : "whole objective")}), Tasks tab, or by hand"
+                    : "Tasks tab screenshot (counts and ticks), or by hand",
+                needs = o.Needs is { IsEmpty: false } n ? n : null,
             }),
             hidden = task.HiddenObjectives ?? [],
             setup = QuestGuide.For(d, task),
+            fails = (task.FailRules ?? []).Select(f => QuestGuide.FailText(d, f) ?? $"(not shown) {f.Type}"),
+            traps = (task.FailRules ?? []).SelectMany(f => f.Zones).Select(z => $"{d.MapName(z.MapId)} {Math.Round(z.Position.X)},{Math.Round(z.Position.Z)}").Take(25),
             wiki = page == null ? null : new
             {
                 page.Url, page.Locations, page.Notices, page.Objectives, page.Guide, page.Warnings,
@@ -383,7 +437,7 @@ app.MapGet("/api/setup", (string tasks, string? map, LiveState live, ProgressSto
     var tips = new List<GuideLine>();
     foreach (var (t, s) in setups)
     {
-        warnings.AddRange(s.Fails);
+        warnings.AddRange(s.Fails.Where(f => f.Kind != "quest")); // which quest rules out which isn't about this raid
         var notes = QuestNotes.For(t.Id)?.Warnings is { Length: > 0 } nw ? nw
             : wiki.Cached(t) is { Warnings: { Length: > 0 } ww } ? ww.Take(3).ToArray() : [];
         foreach (var w in notes)
@@ -406,7 +460,7 @@ app.MapGet("/api/setup", (string tasks, string? map, LiveState live, ProgressSto
 static async Task<List<Landmark>> Landmarks(GameDataSnapshot d, MapInfo m, MapArtService art, CancellationToken ct)
 {
     var list = new List<Landmark>();
-    void Add(string? name, Vec3 p) { if (!string.IsNullOrWhiteSpace(name)) list.Add(new Landmark(name, p.X, p.Z)); }
+    void Add(string? name, Vec3 p) { if (!string.IsNullOrWhiteSpace(name) && p != default) list.Add(new Landmark(name, p.X, p.Z)); }
     foreach (var e in m.Extracts) Add(e.Name, e.Position);
     foreach (var t in m.Transits) Add(t.Name, t.Position);
     if (m.Extras is { } x)
@@ -747,6 +801,7 @@ app.MapPost("/api/settings", (SettingsBody body, SettingsStore settings) =>
     {
         if (body.AutoSwitchViews.HasValue) s.AutoSwitchViews = body.AutoSwitchViews.Value;
         if (body.HeadingOffset.HasValue) s.HeadingOffset = body.HeadingOffset.Value;
+        if (body.ItemCheck.HasValue) s.ItemCheck = body.ItemCheck.Value;
     });
     hub.Publish("state");
     return Results.NoContent();
@@ -820,6 +875,8 @@ internal sealed record StatusBody(string? Status);
 /// <param name="Spot">With a screenshot spot ("x,z"): remember it as done there, or with Undo, forget it.</param>
 internal sealed record CountBody(int Value, string? Spot = null, bool Undo = false);
 internal sealed record ProfileBody(int? Level, string? Faction);
-internal sealed record SettingsBody(bool? AutoSwitchViews, double? HeadingOffset);
+internal sealed record SettingsBody(bool? AutoSwitchViews, double? HeadingOffset, bool? ItemCheck = null);
 internal sealed record ArenaMarkBody(string? Result, int? Kills);
 internal sealed record StoryBody(string? Ending, string? Chapter, string? Status, string? Decision, string? Option);
+/// <summary>A saved picture of part of the screen, where its top-left was and where the mouse was (screen pixels).</summary>
+internal sealed record ItemCheckFileBody(string File, double MouseX, double MouseY, double OffsetX, double OffsetY, int ScreenWidth = 2560, int ScreenHeight = 1440, bool Show = false);

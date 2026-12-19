@@ -97,6 +97,35 @@ public class QuestNotesTests
     }
 
     [Fact]
+    public void A_note_replaces_what_to_bring_adds_keys_and_drops_a_wrong_condition()
+    {
+        static ItemInfo Item(string id, string name) => new(id, name, name, 1, 1, null, null, 1, 0, null, 0, null, "", []);
+        var q = Data(Quest("h", [
+            Obj("plant", "plantItem", 3, ["kite"], At("customs", 1, 1)),
+            Obj("kill", "shoot", 5, [], At("customs", 1, 1)) with { Needs = ObjectiveNeeds.None with { Distance = ">= 40 m" } },
+        ]));
+        var d = new GameDataSnapshot
+        {
+            Mode = q.Mode, FetchedAt = q.FetchedAt, Tasks = q.Tasks, Traders = q.Traders, Stations = q.Stations, Maps = q.Maps,
+            Items = new Dictionary<string, ItemInfo> { ["kite"] = Item("kite", "Gunpowder \"Kite\""), ["key"] = Item("key", "Dorm room 314 marked key") },
+        };
+        var note = new QuestNote
+        {
+            Bring = [new() { Item = "Gunpowder \"Kite\"", Count = 3, Label = "Gunpowder (Kite, Hawk or Eagle)" }],
+            Keys = [new() { Item = "Dorm room 314 marked key", Map = "Customs" }, new() { Item = "No such key" }],
+            ConditionsOff = ["kill"],
+        };
+
+        var s = QuestGuide.For(d, d.Tasks["h"], note: note);
+
+        var kite = Assert.Single(s.Bring);
+        Assert.Equal(("kite", "Gunpowder (Kite, Hawk or Eagle)", 3), (kite.Id, kite.Name, kite.Count));
+        Assert.Equal("key", Assert.Single(s.Keys).Id);
+        Assert.Empty(s.Conditions);
+        Assert.Empty(QuestGuide.For(d, d.Tasks["h"], mapIds: new HashSet<string> { "reserve" }, note: note).Keys);
+    }
+
+    [Fact]
     public void Killing_a_boss_fails_it_does_not_say_boss_guards_when_the_list_is_bosses()
     {
         var bosses = new[] { "bossBoar", "bossBully", "bossGluhar", "bossKilla", "bossKnight", "bossKojaniy", "bossKolontay",
@@ -106,6 +135,25 @@ public class QuestNotesTests
         var text = QuestGuide.FailText(Data(), rule);
 
         Assert.Equal("Fails if you kill any boss", text);
+    }
+
+    [Fact]
+    public void Gear_for_different_slots_is_all_needed_and_for_one_slot_is_any_one()
+    {
+        static ItemInfo Gear(string id, string name, params string[] types) => new(id, name, name, 1, 1, null, null, 1, 0, null, 0, null, "", types);
+        var q = Data();
+        var d = new GameDataSnapshot
+        {
+            Mode = q.Mode, FetchedAt = q.FetchedAt, Tasks = q.Tasks, Traders = q.Traders, Stations = q.Stations, Maps = q.Maps,
+            Items = new Dictionary<string, ItemInfo>
+            {
+                ["beanie"] = Gear("beanie", "Bomber beanie", "wearable"), ["shades"] = Gear("shades", "RayBench sunglasses", "glasses"),
+                ["comtac"] = Gear("comtac", "ComTac", "headphones"), ["sordin"] = Gear("sordin", "Sordin", "headphones"),
+            },
+        };
+
+        Assert.Equal("Wear Bomber beanie and RayBench sunglasses", QuestGuide.WearText(d, [["beanie"], ["shades"]]));
+        Assert.Equal("Wear one of: ComTac or Sordin", QuestGuide.WearText(d, [["comtac"], ["sordin"]]));
     }
 
     [Theory]

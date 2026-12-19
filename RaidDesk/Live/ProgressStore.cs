@@ -32,6 +32,8 @@ public sealed class ModeProgress
     public Dictionary<string, int> TraderLevels { get; set; } = new();
     /// <summary>Locked items: item id to how many copies to keep no matter what RaidDesk would advise.</summary>
     public Dictionary<string, int> Keep { get; set; } = new();
+    /// <summary>Items you want (for a build, a trade, anything): item id to how many.</summary>
+    public Dictionary<string, int> Wishlist { get; set; } = new();
     public StoryProgress Story { get; set; } = new();
     /// <summary>When finished quests were last worked out from your Tasks screenshots (null: not done, or undone).</summary>
     public DateTimeOffset? SweepAt { get; set; }
@@ -196,6 +198,14 @@ public sealed class ProgressStore
         {
             if (count <= 0) p.Keep.Remove(itemId);
             else p.Keep[itemId] = Math.Min(count, 999_999);
+        });
+
+    /// <summary>Put an item on your wishlist: want this many (0 takes it off).</summary>
+    public void SetWish(string mode, string itemId, int count) =>
+        Change(mode, p =>
+        {
+            if (count <= 0) p.Wishlist.Remove(itemId);
+            else p.Wishlist[itemId] = Math.Min(count, 999_999);
         });
 
     public void SetEnding(string mode, string? ending) =>

@@ -66,6 +66,20 @@ public sealed class LiveState
     /// <summary>What the last in-raid screenshot ticked off at an objective spot, or the objectives it could be (to ask).</summary>
     public Planning.SpotResult? LastSpot { get; set; }
 
+    private readonly List<ItemCheckResult> _itemChecks = new();
+
+    /// <summary>The last item checks (Shift + click in game), newest first.</summary>
+    public ItemCheckResult[] ItemChecks { get { lock (_itemChecks) return [.. _itemChecks]; } }
+
+    public void AddItemCheck(ItemCheckResult r)
+    {
+        lock (_itemChecks)
+        {
+            _itemChecks.Insert(0, r);
+            if (_itemChecks.Count > 30) _itemChecks.RemoveAt(_itemChecks.Count - 1);
+        }
+    }
+
     /// <summary>The first screenshot of a raid counts as your spawn if it's taken in its first 15 minutes.</summary>
     public static readonly TimeSpan SpawnWindow = TimeSpan.FromMinutes(15);
 

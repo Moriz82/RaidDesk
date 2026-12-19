@@ -6,7 +6,8 @@ namespace RaidDesk.Planning;
 public sealed record GuideItem(string Id, string Name, int Count, string For, bool FoundInRaid = false, string? Icon = null, string? Bg = null);
 
 /// <summary>A condition or warning, with the quest it belongs to (for lists that cover several quests).</summary>
-public sealed record GuideLine(string Text, string? TaskId = null, string? Task = null, string? ObjectiveId = null);
+/// <param name="Kind">"quest" for a rule about another quest (not about what you do in a raid).</param>
+public sealed record GuideLine(string Text, string? TaskId = null, string? Task = null, string? ObjectiveId = null, string? Kind = null);
 
 /// <summary>
 /// What a quest needs before and during the raid, from tarkov.dev's objective data:
@@ -33,8 +34,10 @@ public static class QuestGuide
     /// The setup for one quest. With <paramref name="mapIds"/>, only what's needed on that map (plus fail rules that
     /// apply everywhere). <paramref name="done"/> gives objective progress so finished objectives are left out.
     /// </summary>
-    public static QuestSetup For(GameDataSnapshot d, TaskInfo task, IReadOnlyDictionary<string, int>? done = null, IReadOnlySet<string>? mapIds = null)
+    public static QuestSetup For(GameDataSnapshot d, TaskInfo task, IReadOnlyDictionary<string, int>? done = null, IReadOnlySet<string>? mapIds = null, QuestNote? note = null)
     {
+        note ??= QuestNotes.For(task.Id);
+        bool NoteOnMap(NoteItem n) => mapIds == null || n.Map == null || mapIds.Any(m => string.Equals(d.MapName(m), n.Map, StringComparison.OrdinalIgnoreCase));
         bool OnMap(TaskObjective o)
         {
             if (mapIds == null) return true;
@@ -78,20 +81,35 @@ public static class QuestGuide
             }
         }
         bring.RemoveAll(b => b.Id.Length == 0);
-
-        var keys = new List<GuideItem>();
-        foreach (var k in task.Keys ?? [])
+        // A hand-checked list replaces the worked-out one (it can say "any of these" and get counts right).
+        if (note?.Bring is { Length: > 0 } noteBring)
         {
-            if (mapIds != null && !mapIds.Contains(k.MapId)) continue;
-            foreach (var id in k.KeyIds.Take(3))
-                if (keys.All(x => x.Id != id)) keys.Add(Icon(new GuideItem(id, d.ItemName(id), 1, $"{d.MapName(k.MapId)}{(k.KeyIds.Length > 1 ? " (any one)" : "")}")));
+            bring.Clear();
+            if (here.Length > 0)
+                foreach (var n in noteBring.Where(NoteOnMap))
+                    if (QuestNotes.ItemId(d, n.Item) is { } id)
+                        bring.Add(Icon(new GuideItem(id, n.Label ?? d.ItemName(id), Math.Max(1, n.Count), n.Why ?? "")));
         }
+
+        // Keys: an objective's key groups say which keys are alternatives ("any one of these"). The quest's own list
+        // (tarkov.dev's neededKeys) is every key for a map in one list, so its keys are each needed, not either-or.
+        var keys = new List<GuideItem>();
         foreach (var o in here)
         {
             foreach (var group in o.Needs?.Keys ?? [])
-                foreach (var id in group.Take(3))
+                foreach (var id in group.Take(4))
                     if (keys.All(x => x.Id != id)) keys.Add(Icon(new GuideItem(id, d.ItemName(id), 1, Short(o.Description) + (group.Length > 1 ? " (any one)" : ""))));
         }
+        foreach (var k in task.Keys ?? [])
+        {
+            if (mapIds != null && !mapIds.Contains(k.MapId)) continue;
+            foreach (var id in k.KeyIds.Take(8))
+                if (keys.All(x => x.Id != id)) keys.Add(Icon(new GuideItem(id, d.ItemName(id), 1, d.MapName(k.MapId))));
+        }
+        if (here.Length > 0)
+            foreach (var n in (note?.Keys ?? []).Where(NoteOnMap))
+                if (QuestNotes.ItemId(d, n.Item) is { } id && keys.All(x => x.Id != id))
+                    keys.Add(Icon(new GuideItem(id, n.Label ?? d.ItemName(id), 1, n.Why ?? n.Map ?? "")));
 
         var wear = new List<GuideLine>();
         var weapon = new List<GuideLine>();
@@ -99,10 +117,7 @@ public static class QuestGuide
         foreach (var o in here)
         {
             if (o.Needs is not { } n || ReferenceEquals(n, ObjectiveNeeds.None)) continue;
-            if (n.Wearing.Length > 0)
-                wear.Add(Line(n.Wearing.Length == 1
-                    ? "Wear " + Join(n.Wearing[0].Select(d.ItemName), "and")
-                    : "Wear one of: " + string.Join("; ", n.Wearing.Take(4).Select(set => Join(set.Select(d.ItemName), "+"))) + More(n.Wearing.Length, 4), o));
+            if (n.Wearing.Length > 0) wear.Add(Line(WearText(d, n.Wearing), o));
             if (n.NotWearing.Length > 0)
                 wear.Add(Line("Don't wear " + Join(n.NotWearing.Take(4).Select(d.ItemName), "or") + More(n.NotWearing.Length, 4), o));
             if (n.Weapons.Length > 0)
@@ -119,6 +134,7 @@ public static class QuestGuide
             if (n.FromHour is { } from && n.UntilHour is { } until) bits.Add($"between {from:00}:00 and {until:00}:00 in-game time");
             if (n.HealthEffects.Length > 0) bits.Add(string.Join(", ", n.HealthEffects.Select(Health)));
             if (n.ExitStatus.Length > 0 && o.Type == "extract" && Exit(n.ExitStatus) is { Length: > 0 } exit) bits.Add(exit);
+            if (note?.ConditionsOff?.Contains(o.Id) == true) bits.Clear();
             if (bits.Count > 0) conditions.Add(Line($"{Short(o.Description)}: {string.Join(", ", bits)}", o));
         }
 
@@ -132,6 +148,10 @@ public static class QuestGuide
             .Select(f => FailText(d, f))
             .Where(t => t != null)
             .Select(t => new GuideLine(t!, task.Id, task.Name))
+            // Quests that rule each other out: starting or finishing the other one fails this one.
+            .Concat(task.FailsWhen
+                .Where(f => d.Tasks.ContainsKey(f.TaskId))
+                .Select(f => new GuideLine(OtherQuestFail(d.Tasks[f.TaskId].Name, f.Statuses), task.Id, task.Name, Kind: "quest")))
             .ToArray();
 
         var maps = open.SelectMany(o => o.MapIds.Concat(o.Zones.Select(z => z.MapId))).Where(m => m.Length > 0)
@@ -140,6 +160,39 @@ public static class QuestGuide
         GuideLine Line(string text, TaskObjective o) => new(text, task.Id, task.Name, o.Id);
         GuideItem Icon(GuideItem g) => d.Items.TryGetValue(g.Id, out var it) ? g with { Icon = it.IconLink, Bg = it.BackgroundColor } : g;
         return new QuestSetup([.. bring], [.. keys], [.. wear], [.. weapon], [.. conditions], handIn, fails, maps);
+    }
+
+    /// <summary>
+    /// What to wear. tarkov.dev lists gear as sets without saying whether you need all of them or any one ("wear
+    /// a beanie and sunglasses" and "wear any of these headsets" look the same). You can wear one thing per gear
+    /// slot, so sets for different slots are all needed and sets for the same slot are alternatives.
+    /// </summary>
+    public static string WearText(GameDataSnapshot d, string[][] sets)
+    {
+        string Slot(string[] set)
+        {
+            var types = set.Length > 0 && d.Items.TryGetValue(set[0], out var i) ? i.Types : [];
+            foreach (var s in new[] { "helmet", "headphones", "glasses", "armor", "rig", "backpack" })
+                if (types.Contains(s)) return s;
+            return set.Length > 0 ? d.ItemName(set[0]).Contains("mask", StringComparison.OrdinalIgnoreCase) ? "mask" : "other" : "";
+        }
+        var bySlot = sets.Where(s => s.Length > 0).GroupBy(Slot).ToList();
+        var parts = bySlot.Select(g =>
+        {
+            var options = g.Select(set => Join(set.Select(d.ItemName), "+")).ToList();
+            return options.Count == 1 ? options[0]
+                : (bySlot.Count == 1 ? "one of: " : "") + Join(options.Take(5), "or") + More(options.Count, 5);
+        }).ToList();
+        // Gear tarkov.dev doesn't type (caps, beanies, scarves) shares the "other" slot, so it reads as alternatives.
+        return "Wear " + Join(parts, "and");
+    }
+
+    private static string OtherQuestFail(string other, string[] statuses)
+    {
+        var s = statuses.Select(x => x.ToLowerInvariant()).ToHashSet();
+        if (s.SetEquals(["failed"])) return $"Fails if \"{other}\" fails";
+        if (s.Contains("active")) return $"Fails if you start or finish \"{other}\" (you can only do one of them)";
+        return $"Fails if you finish \"{other}\" first (you can only do one of them)";
     }
 
     /// <summary>A fail condition in plain words, or null when the data doesn't say enough to describe it.</summary>
@@ -181,9 +234,11 @@ public static class QuestGuide
         {
             "ExpBonusSurvived" or "Survived" => "survive",
             "ExpBonusRunner" or "Runner" => "Run Through",
+            "Transit" or "marathon" => "transit",
             _ => "",
         }).Where(s => s.Length > 0).Distinct().ToArray();
-        // Only what the objective's text doesn't say: whether a Run Through counts.
+        // Only what the objective's text doesn't say: whether a Run Through or a transit counts.
+        if (ok.Contains("transit")) return ok.Contains("Run Through") ? "Run Through or a transit counts too" : "a transit to another map counts too";
         return ok.Contains("Run Through") ? "Run Through counts too"
             : ok.Contains("survive") ? "needs Survived status (a Run Through doesn't count)"
             : "";
@@ -228,6 +283,7 @@ public static class QuestGuide
     public static IEnumerable<string> Kinds(IEnumerable<string> names) => names.Select(n => n switch
     {
         "followerBigPipe" or "followerBirdEye" => "any boss",
+        _ when n.Contains("BlackDiv") => "any Raider",
         _ when n.StartsWith("boss") => "any boss",
         _ when n.StartsWith("follower") || n == "tagillaHelperAgro" => "any boss guard",
         "Savage" or "assaultGroup" or "Marksman" or "cursedAssault" => "any Scav",
@@ -246,19 +302,22 @@ public static class QuestGuide
         "Usec" => "USEC PMCs",
         "Bear" => "BEAR PMCs",
         "Savage" => "Scavs",
-        "assaultGroup" => "Scav raiders",
+        "assaultGroup" => "Scavs",
         "Marksman" => "Scav snipers",
         "PmcBot" or "pmcBot" => "Raiders",
         "pmcBotBlackDiv" or "blackDivision" => "Black Division",
         "ExUsec" or "exUsec" or "exUsecFree" => "Rogues",
-        "sectantPriest" or "sectantWarrior" or "sectantPredvestnik" => "cultists",
-        "bossBully" or "bossBullyBlackDiv" => "Reshala",
-        "followerBully" or "followerBullyBlackDiv" => "Reshala's guards",
+        "sectantPriest" => "the Cultist Priest",
+        "sectantWarrior" or "sectantPredvestnik" => "cultists",
+        "bossBully" => "Reshala",
+        "followerBully" => "Reshala's guards",
+        "bossBullyBlackDiv" or "followerBullyBlackDiv" => "Black Division",
         "bossKilla" or "bossKillaAgro" => "Killa",
         "bossKojaniy" => "Shturman",
         "followerKojaniy" => "Shturman's guards",
         "bossGluhar" => "Glukhar",
-        "followerGluharAssault" or "followerGluharScout" or "followerGluharSecurity" or "followerGluharSnipe" => "Glukhar's guards",
+        "followerGluharScout" => "Glukhar's scouts",
+        "followerGluharAssault" or "followerGluharSecurity" or "followerGluharSnipe" => "Glukhar's guards",
         "bossSanitar" => "Sanitar",
         "followerSanitar" => "Sanitar's guards",
         "bossTagilla" or "bossTagillaAgro" => "Tagilla",

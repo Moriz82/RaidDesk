@@ -309,7 +309,7 @@
     "638fcd23dc65553116701d33":  {
                                      "name":  "Audit",
                                      "howTo":  [
-                                                   "On Streets of Tarkov, go to the \"Ð¤Ð˜ÐÐÐÐ¡\" (FINANCE) building and take the stairs to the second floor.",
+                                                   "On Streets of Tarkov, go to the FINANCE building (sign in Cyrillic) and take the stairs to the second floor.",
                                                    "In the first office to the right, find the red file folder on the floor; the diary is inside.",
                                                    "Extract and hand the journal to Ragman."
                                                ]
@@ -387,7 +387,18 @@
                                      "warnings":  [
                                                       "Aim the handheld RSP-30 upward, but not too far or it lands behind you; a flare that doesn't fly high enough won't open the extract.",
                                                       "Gain at least 200 EXP or stay 7+ minutes in raid before extracting, or you get \"run through\" instead of \"survived\"."
-                                                  ]
+                                                  ],
+                                     "bring":  [
+                                                   {
+                                                       "item":  "6217726288ed9f0845317459",
+                                                       "label":  "Green flare (RSP-30, or 26x75mm green flare in a signal pistol)",
+                                                       "map":  "Customs",
+                                                       "why":  "Fire it into the sky inside the Railroad Passage flare zone to open the extract"
+                                                   }
+                                               ],
+                                     "conditionsOff":  [
+                                                           "675c3507a06634b5110e3c1a"
+                                                       ]
                                  },
     "66aba85403e0ee3101042877":  {
                                      "name":  "Beneath The Streets",
@@ -399,14 +410,22 @@
                                                ],
                                      "warnings":  [
                                                       "All objectives must be done in one raid, starting on Streets.",
-                                                      "Transits only open 1 minute after raid start."
+                                                      "Transits only open 1 minute after raid start.",
+                                                      "The transit needs a TerraGroup Labs access keycard (single use). The quest gives you one at start, so don't spend it on another Lab raid."
                                                   ],
                                      "photos":  {
                                                     "66b0910951c5294b9d213918:0":  [
                                                                                        "#5",
                                                                                        "#4"
                                                                                    ]
-                                                }
+                                                },
+                                     "keys":  [
+                                                  {
+                                                      "item":  "5c94bbff86f7747ee735c08f",
+                                                      "label":  "TerraGroup Labs access keycard",
+                                                      "map":  "Streets of Tarkov"
+                                                  }
+                                              ]
                                  },
     "63a9ae24009ffc6a551631a5":  {
                                      "name":  "Best Job in the World",
@@ -423,7 +442,14 @@
                                                ],
                                      "warnings":  [
                                                       "Choice: the info can go to Fence (this quest), Ref (Decisions, Decisions) or Lightkeeper (Surprise Gift). Completing either other quest fails this one."
-                                                  ]
+                                                  ],
+                                     "keys":  [
+                                                  {
+                                                      "item":  "664d4b0103ef2c61246afb56",
+                                                      "label":  "Dorm overseer key",
+                                                      "map":  "Customs"
+                                                  }
+                                              ]
                                  },
     "64f5e20652fc01298e2c61e3":  {
                                      "name":  "Beyond the Red Meat",
@@ -550,7 +576,13 @@
                                                                                        "#4",
                                                                                        "#0"
                                                                                    ]
-                                                }
+                                                },
+                                     "warnings":  [
+                                                      "Only the Cultist Priest himself counts for the kill objective; killing ordinary cultists does nothing for it."
+                                                  ],
+                                     "conditionsOff":  [
+                                                           "64eea404a2a5bb727b61c31e"
+                                                       ]
                                  },
     "673f629c5b555b53460cf827":  {
                                      "name":  "Building Foundations",
@@ -579,7 +611,10 @@
                                                     "5c12320586f77437e44bcb15:0":  [
                                                                                        "#0"
                                                                                    ]
-                                                }
+                                                },
+                                     "warnings":  [
+                                                      "Killing any Rogue or Goon (Knight, Big Pipe, Birdeye) while this quest is active fails it. Avoid them on Lighthouse until all 3 items are stashed."
+                                                  ]
                                  },
     "60e71d23c1bfa3050473b8e6":  {
                                      "name":  "Calibration",
@@ -661,7 +696,14 @@
                                      "warnings":  [
                                                       "Aim the RSP-30 upward, but not too steeply: if the flare doesn't get high enough or lands behind you, the extract won't open.",
                                                       "'Run Through' won't count: gain at least 200 EXP or stay in the raid at least 7 minutes before extracting."
-                                                  ]
+                                                  ],
+                                     "bring":  [
+                                                   {
+                                                       "item":  "6217726288ed9f0845317459",
+                                                       "label":  "Green flare (RSP-30, or 26x75mm green + signal pistol)",
+                                                       "why":  "Fire it in the Klimov Street flare zone to open the extract; Jaeger mails one and sells more"
+                                                   }
+                                               ]
                                  },
     "5ae4499a86f77449783815db":  {
                                      "name":  "Charisma Brings Success",
@@ -670,6 +712,7 @@
                                                    "Then turn the quest in to Ragman."
                                                ],
                                      "warnings":  [
+                                                      "Needs Charisma skill level 10. The app shows this objective with a count of 1, so its tick doesn't track the level.",
                                                       "The wiki marks this quest as removed or replaced content."
                                                   ]
                                  },
@@ -682,7 +725,8 @@
                                                    "Extract with the folder, then hand it and the key to Skier."
                                                ],
                                      "warnings":  [
-                                                      "You must successfully extract with the folder."
+                                                      "You must successfully extract with the folder.",
+                                                      "The Dorm room 220 key is only a hand-in (FIR not needed). The train car isn't locked, so leave the key in your stash; don't risk it in raid."
                                                   ]
                                  },
     "597a0b2986f77426d66c0633":  {
@@ -871,7 +915,7 @@
     "67a09724972c11a3f5077324":  {
                                      "name":  "Confidential Info",
                                      "howTo":  [
-                                                   "Bring a hand grenade (V40 Mini, VOG-25, VOG-17 or M67) into The Labyrinth.",
+                                                   "Bring any frag grenade (V40, VOG-25, VOG-17, M67, F-1 or RGD-5) into The Labyrinth; not the F-1 (Reduced delay).",
                                                    "In the prototype weapon area, find the storage module on the tables, tool trolleys or the pallet by the grate door.",
                                                    "Plant the grenade in the prototype weapon, then hand the module to Peacekeeper."
                                                ],
@@ -1002,6 +1046,7 @@
                                                    "Stash the beanie and the sunglasses there; the spots are at the table and at the left-side chairs."
                                                ],
                                      "warnings":  [
+                                                      "Wear BOTH the Bomber beanie and the RayBench Hipster Reserve sunglasses for the 15 kills, not just one of them.",
                                                       "Do the 15 kills before stashing: you have to wear the beanie and sunglasses for them."
                                                   ],
                                      "photos":  {
@@ -1017,7 +1062,10 @@
                                                                                        "#1",
                                                                                        "#0"
                                                                                    ]
-                                                }
+                                                },
+                                     "conditionsOff":  [
+                                                           "65734c186dc1e402c80dc1a2"
+                                                       ]
                                  },
     "671a59e43d73dac1360765cc":  {
                                      "name":  "Dangerous Props",
@@ -1034,7 +1082,16 @@
                                      "warnings":  [
                                                       "Run Through doesn't count: earn at least 200 EXP or stay at least 7 minutes before extracting.",
                                                       "The wiki marks this quest as removed or replaced content."
-                                                  ]
+                                                  ],
+                                     "bring":  [
+                                                   {
+                                                       "item":  "5449016a4bdc2d6f028b456f",
+                                                       "count":  20000,
+                                                       "label":  "Roubles for the taxi fee (~20,000, varies with Scav karma)",
+                                                       "map":  "Streets of Tarkov",
+                                                       "why":  "Primorsky Ave Taxi V-Ex charges a fee; the wiki lists ~20,000 RUB"
+                                                   }
+                                               ]
                                  },
     "66058cd19f59e625462acc90":  {
                                      "name":  "Decisions, Decisions [PVP ZONE]",
@@ -1129,7 +1186,10 @@
                                                                                        "#1",
                                                                                        "#0"
                                                                                    ]
-                                                }
+                                                },
+                                     "warnings":  [
+                                                      "You need BOTH keys: RB-KSM for record #1 and RB-SMP for record #2. The key list saying 'any one' is wrong."
+                                                  ]
                                  },
     "64e7b9bffd30422ed03dad38":  {
                                      "name":  "District Patrol",
@@ -1363,7 +1423,14 @@
                                                     "639ae49a5e3c9b787264d675:1":  [
                                                                                        "#3"
                                                                                    ]
-                                                }
+                                                },
+                                     "keys":  [
+                                                  {
+                                                      "item":  "5c1e2a1e86f77431ea0ea84c",
+                                                      "label":  "TerraGroup Labs manager's office room key",
+                                                      "map":  "The Lab"
+                                                  }
+                                              ]
                                  },
     "66ab9da7eb102b9bcd08591c":  {
                                      "name":  "Forester's Duty",
@@ -1626,7 +1693,13 @@
                                                    "Drain your leg stamina and keep using it in the red (critical) state to gain Fatigue.",
                                                    "Each stack lasts only 3 minutes, so keep exhausting stamina until Fatigue has lasted 8 minutes.",
                                                    "Check the remaining duration on the thorax in the Health tab."
-                                               ]
+                                               ],
+                                     "warnings":  [
+                                                      "No hits needed: just keep the Fatigue effect for 8 minutes. 'Chest' only means its timer shows on the thorax in the Health tab."
+                                                  ],
+                                     "conditionsOff":  [
+                                                           "6a606eb43eb95a13ff6aa1f3"
+                                                       ]
                                  },
     "5a68669a86f774255929b4d4":  {
                                      "name":  "Health Care Privacy - Part 5",
@@ -1637,7 +1710,20 @@
                                                ],
                                      "warnings":  [
                                                       "Only counts on night-time Factory."
-                                                  ]
+                                                  ],
+                                     "bring":  [
+                                                   {
+                                                       "item":  "590c5a7286f7747884343aea",
+                                                       "count":  3,
+                                                       "label":  "Gunpowder (Kite, Hawk or Eagle)",
+                                                       "map":  "Night Factory",
+                                                       "why":  "Stash any 3 gunpowder at the drop spot"
+                                                   }
+                                               ],
+                                     "hide":  [
+                                                  "5a6879be86f774284429b1bb@Factory",
+                                                  "5a687a1c86f7745f2152168c@Factory"
+                                              ]
                                  },
     "669fa3a3ad7f1eac2607ed48":  {
                                      "name":  "Health Care Privacy - Part 6",
@@ -1663,7 +1749,14 @@
                                                                                        "#3",
                                                                                        "#2"
                                                                                    ]
-                                                }
+                                                },
+                                     "keys":  [
+                                                  {
+                                                      "item":  "5efde6b4f5448336730dbd61",
+                                                      "label":  "Keycard with a blue marking",
+                                                      "map":  "The Lab"
+                                                  }
+                                              ]
                                  },
     "666314b0acf8442f8b0531a1":  {
                                      "name":  "Hell on Earth - Part 1",
@@ -1679,7 +1772,9 @@
                                                    "Kill 2 hooded men (Cultists) with it on Ground Zero 21+, Shoreline, Woods, Customs or Night Factory."
                                                ],
                                      "warnings":  [
-                                                      "Kills only count with the MP-43-1C or MP-43 sawed-off double-barrel shotgun."
+                                                      "Kills only count with the MP-43-1C or MP-43 sawed-off double-barrel shotgun.",
+                                                      "Cultists only appear between 22:00 and 07:00 in-game time; raid at night (Night Factory is always night).",
+                                                      "A lone priest drops a grenade at his feet when you get close; his kill only counts if he dies before it explodes."
                                                   ]
                                  },
     "67a096577e86e067eb045733":  {
@@ -1687,7 +1782,14 @@
                                      "howTo":  [
                                                    "On Shoreline, go to the basement of the health resort west wing.",
                                                    "Get a Knossos LLC facility key and unlock the door to the Labyrinth transit there; you don't have to transit."
-                                               ]
+                                               ],
+                                     "keys":  [
+                                                  {
+                                                      "item":  "679b9716597ba2ed120c3d3f",
+                                                      "label":  "Knossos LLC facility key",
+                                                      "map":  "Shoreline"
+                                                  }
+                                              ]
                                  },
     "6a5c1578f2689567c30eb0f3":  {
                                      "name":  "Hiking",
@@ -1770,7 +1872,10 @@
                                                                                        "#8",
                                                                                        "#7"
                                                                                    ]
-                                                }
+                                                },
+                                     "warnings":  [
+                                                      "Take the AK-50 body, the handguard (from Fair Price) and the barrel from Reserve into your Customs raid; only the dust cover is found on Customs."
+                                                  ]
                                  },
     "697895b6c639962b2e0cf268":  {
                                      "name":  "Hold the Lead [PVP ZONE]",
@@ -1906,16 +2011,31 @@
     "6663148ca9290f9e0806cca1":  {
                                      "name":  "Immunity",
                                      "howTo":  [
-                                                   "Get the \"Unknown toxin\" status effect in a raid.",
-                                                   "Extract while you still have it, then hand in to Fence."
-                                               ]
+                                                   "Get the Unknown toxin effect: be stabbed with a Cultist knife (by a Cultist or a player); Labyrinth barbed wire can also cause it.",
+                                                   "Keep the effect and extract while it is still active (Survived or Run Through both count).",
+                                                   "Hand in to Fence."
+                                               ],
+                                     "warnings":  [
+                                                      "The toxin drains about 140 HP/min: bring several medkits. A Propital slows the drain for 5 min; an ETG-change injector stops it for 60 s.",
+                                                      "The Unknown toxin must still be on you when you extract, so don't cure it first."
+                                                  ],
+                                     "conditionsOff":  [
+                                                           "666719fc7c5ae40e6adcf43e"
+                                                       ]
                                  },
     "67a097379f2068e74603c6ac":  {
                                      "name":  "Indisputable Authority",
                                      "howTo":  [
                                                    "In The Labyrinth, kill the Minotaur (Shadow of Tagilla).",
                                                    "Also kill 6 of his guards (Scavs) inside The Labyrinth."
-                                               ]
+                                               ],
+                                     "warnings":  [
+                                                      "Minotaur = Shadow of Tagilla (Labyrinth boss, not Factory Tagilla). Per the wiki the 6 guards are the Scavs with him in The Labyrinth, not Killa."
+                                                  ],
+                                     "conditionsOff":  [
+                                                           "67a0df619fb6c42b9a08e8e9",
+                                                           "67a0df7f2cd4d4413cd29b45"
+                                                       ]
                                  },
     "673f6027352b4da8e00322d2":  {
                                      "name":  "Inevitable Response",
@@ -1964,8 +2084,8 @@
                                      "howTo":  [
                                                    "Hand over 5 P22 and 5 xTG-12 injectors, all found in raid.",
                                                    "Bring 3 Obdolbos or Obdolbos 2 injectors to the Rogue chalets on Lighthouse.",
-                                                   "Upper chalet: stash one in the med bay, on the first floor next to the main entrance.",
-                                                   "Upper chalet: one at the guest hall supplies (dining area, opposite the fireplace). Lower chalet: one at the ammo stockpile."
+                                                   "Upper chalet: one in the med bay in the BASEMENT, one at the guest hall supplies (1st floor, next to the main entrance).",
+                                                   "Lower chalet: one at the ammo stockpile, 1st floor dining area opposite the fireplace."
                                                ],
                                      "warnings":  [
                                                       "The P22 and xTG-12 injectors must be found in raid."
@@ -1977,7 +2097,16 @@
                                                     "6a7ae5f45e291533cfe8bafa:0":  [
                                                                                        "#1"
                                                                                    ]
-                                                }
+                                                },
+                                     "bring":  [
+                                                   {
+                                                       "item":  "5ed5166ad380ab312177c100",
+                                                       "count":  3,
+                                                       "label":  "Obdolbos or Obdolbos 2 cocktail injector",
+                                                       "map":  "Lighthouse",
+                                                       "why":  "One for each of the 3 stash spots; either type works"
+                                                   }
+                                               ]
                                  },
     "671a49f77d49aea42c029b5f":  {
                                      "name":  "Irresistible",
@@ -2190,7 +2319,13 @@
                                                    "Kill 10 Sniper Scavs from over 200 m away on Streets of Tarkov, Woods or Reserve.",
                                                    "Shturman's followers and Glukhar's scout followers also count; a Vortex Ranger 1500 or RAPTAR ES rangefinder checks range.",
                                                    "The wiki also requires reaching Bolt-action Rifles skill level 10."
-                                               ]
+                                               ],
+                                     "warnings":  [
+                                                      "Only sniper Scavs, Shturman and his guards, Glukhar's scouts and Kaban's snipers count, from 200 m+; Glukhar's other guards don't."
+                                                  ],
+                                     "conditionsOff":  [
+                                                           "6397ac912e519e69d2139b26"
+                                                       ]
                                  },
     "5a0449d586f77474e66227b7":  {
                                      "name":  "Master Key",
@@ -2243,7 +2378,7 @@
     "666314bc1d3ec95634095e77":  {
                                      "name":  "Minute of Fame",
                                      "howTo":  [
-                                                   "On Interchange, go to the ÐœÐ£Ð—Ð•Ð™ Ð˜Ð¡Ð¢ÐžÐ Ð˜Ð˜ (Museum of History) book store on the 2nd floor of ULTRA mall.",
+                                                   "On Interchange, go to the Museum of History book store (sign: МУЗЕЙ ИСТОРИИ) on the 2nd floor of ULTRA mall.",
                                                    "Check billiard tables, men's restroom trash can, band room floor (2nd-to-last row), under the bookshelf next to it.",
                                                    "Also check the round table by the train and both sides of the center bookshelves near the arcade machines and restroom.",
                                                    "Extract and hand the magazine to Skier."
@@ -2263,7 +2398,10 @@
                                                    "On Streets of Tarkov, enter the electrical operation room behind the small cinema; take the Backup hideout key from the sports bag.",
                                                    "Unlock the backup hideout inside the stairs to the cinema with that key.",
                                                    "Search the hideout for the informant's journal (several spawns) and bring it to Lightkeeper."
-                                               ]
+                                               ],
+                                     "warnings":  [
+                                                      "Also walk into the first hideout (electrical room behind the small cinema): the wiki lists it as an objective, but the app has no objective or mark for it."
+                                                  ]
                                  },
     "6740a02a69a58fceba0ff399":  {
                                      "name":  "Natural Exchange",
@@ -2322,9 +2460,9 @@
                                      "name":  "New Beginning",
                                      "howTo":  [
                                                    "Kill 10 PMCs, and survive and extract from The Lab.",
-                                                   "Hand over 2 found-in-raid PMC figurines (BEAR operative, USEC operative, Den, Walking Tank).",
-                                                   "Hand over 2 found-in-raid Scav figurines (Scav, Ryzhy, Politician Mutkevich, Mastichin).",
-                                                   "Hand over 2 found-in-raid Boss (Killa, Tagilla, Reshala, Ded Moroz) and 2 Trader (Prapor, Therapist, Fence, Skier) figurines."
+                                                   "Find in raid 2 PMC figurines and 2 Scav figurines; any kind counts (e.g. BEAR/USEC operative, Hardened PMC, Scav, Ryzhy).",
+                                                   "Find in raid 2 Boss figurines (e.g. Killa, Tagilla, Reshala) and 2 Trader figurines (any of the 11, e.g. Prapor).",
+                                                   "Hand all 8 figurines to Ragman."
                                                ]
                                  },
     "6761f28a022f60bb320f3e95":  {
@@ -2416,7 +2554,22 @@
                                                    "Bring a Labrys access keycard and a Knossos LLC facility key to Shoreline.",
                                                    "Unlock the transit door in the basement of the health resort west wing and transit to The Labyrinth.",
                                                    "Surviving the raid isn't required."
-                                               ]
+                                               ],
+                                     "warnings":  [
+                                                      "Queue into Shoreline, not The Labyrinth: the objective is done by taking the transit in the health resort west wing basement."
+                                                  ],
+                                     "keys":  [
+                                                  {
+                                                      "item":  "679b9716597ba2ed120c3d3f",
+                                                      "label":  "Knossos LLC facility key",
+                                                      "map":  "Shoreline"
+                                                  },
+                                                  {
+                                                      "item":  "679b9819a2f2dd4da9023512",
+                                                      "label":  "Labrys access keycard",
+                                                      "map":  "Shoreline"
+                                                  }
+                                              ]
                                  },
     "666314a50aa5c7436c00908a":  {
                                      "name":  "Old Patterns",
@@ -2544,13 +2697,25 @@
                                                ],
                                      "warnings":  [
                                                       "Only the Primorsky Ave Taxi V-Ex counts for the extract step."
-                                                  ]
+                                                  ],
+                                     "bring":  [
+                                                   {
+                                                       "item":  "5449016a4bdc2d6f028b456f",
+                                                       "count":  20000,
+                                                       "label":  "Roubles for the taxi fee (~20,000, varies with Scav karma)",
+                                                       "map":  "Streets of Tarkov",
+                                                       "why":  "Extract step needs the Primorsky Ave Taxi V-Ex, which charges a fee (~20,000 RUB per the wiki)"
+                                                   }
+                                               ]
                                  },
     "5ae449c386f7744bde357697":  {
                                      "name":  "Pathfinder",
                                      "howTo":  [
                                                    "On Interchange, visit the Railway Exfil, Emercom Checkpoint and Power Station V-Ex extractions."
-                                               ]
+                                               ],
+                                     "warnings":  [
+                                                      "Power Station V-Ex: the quest check zone is about 50 m from the extract itself. Walk into the map mark, not just up to the V-Ex car."
+                                                  ]
                                  },
     "63966fd9ea19ac7ed845db30":  {
                                      "name":  "Payback",
@@ -2564,7 +2729,27 @@
                                                       "All objectives must be done in one raid.",
                                                       "Cliff Descent needs a Red Rebel ice pick and Paracord and can't be used while wearing an armor vest.",
                                                       "If the flare doesn't reach a certain height, the objective won't complete."
-                                                  ]
+                                                  ],
+                                     "bring":  [
+                                                   {
+                                                       "item":  "624c0b3340357b5f566e8766",
+                                                       "label":  "Yellow flare (RSP-30, or 26x75mm flare cartridge (Yellow) with a signal pistol)",
+                                                       "map":  "Reserve",
+                                                       "why":  "Fire at the radar station"
+                                                   },
+                                                   {
+                                                       "item":  "5c0126f40db834002a125382",
+                                                       "label":  "Red Rebel ice pick",
+                                                       "map":  "Reserve",
+                                                       "why":  "Required to use the Cliff Descent extract"
+                                                   },
+                                                   {
+                                                       "item":  "5c12688486f77426843c7d32",
+                                                       "label":  "Paracord",
+                                                       "map":  "Reserve",
+                                                       "why":  "Required to use the Cliff Descent extract"
+                                                   }
+                                               ]
                                  },
     "5c0d4c12d09282029f539173":  {
                                      "name":  "Peacekeeping Mission",
@@ -2596,7 +2781,7 @@
                                                    "On Streets, scout the vet clinic: take the stairs to the 2nd floor and enter the pen area.",
                                                    "Children's polyclinic: upstairs, left door, down the corridor, second door into the x-ray room; open the technician's room.",
                                                    "Visit 3 pharmacies: Primorsky Ave opposite Pinewood hotel, Primorsky Ave opposite LexOs, 24/7 supermarket north of Cardinal.",
-                                                   "Hand over 5 found-in-raid medicine items (Morphine, Analgin, Augmentin or Golden Star balm)."
+                                                   "Hand over any 5 found-in-raid medicine items; 56 types count (e.g. Morphine, Analgin, Augmentin, Golden Star balm)."
                                                ],
                                      "photos":  {
                                                     "64f731fa39e45b527a7c4300:0":  [
@@ -2779,10 +2964,10 @@
     "6573397ef3f8344c4575cd87":  {
                                      "name":  "Properties All Around",
                                      "howTo":  [
-                                                   "On Streets of Tarkov, search the real estate agency building for the cadastral registry records.",
-                                                   "Check the shelves in the left and right offices, and the floor under a red file folder in the left office's back corner.",
-                                                   "Optional: the Real estate agency office room key opens the locked office with 2 more spawns.",
-                                                   "Hand the records over to Prapor."
+                                                   "On Streets of Tarkov, enter the real estate agency building; the cadastral registry records have 6 possible spawns.",
+                                                   "1st floor, left office: middle of the shelf right of the door, or on the floor under a red file folder in the back right corner.",
+                                                   "2nd floor, right office: middle of the second shelf on the right, or top of the small shelf in the back right corner.",
+                                                   "2nd floor locked left office (optional office room key): 2 more spawns. Extract and hand the records to Prapor."
                                                ]
                                  },
     "6744ab1def61d56e020b5c56":  {
@@ -2824,7 +3009,10 @@
                                                                                        "#3",
                                                                                        "#2"
                                                                                    ]
-                                                }
+                                                },
+                                     "warnings":  [
+                                                      "You need all four: Kiba Arms outer door key, Kiba Arms inner grate door key, Object #11SR keycard and Object #21WS keycard. The '(any one)' label is wrong."
+                                                  ]
                                  },
     "5c0be13186f7746f016734aa":  {
                                      "name":  "Psycho Sniper",
@@ -2870,7 +3058,7 @@
     "5d25e4d586f77443e625e388":  {
                                      "name":  "Reserve",
                                      "howTo":  [
-                                                   "On Reserve, enter the north-western underground warehouse marked \"Ð”\".",
+                                                   "On Reserve, enter the north-western underground storage warehouse marked \"Д\".",
                                                    "Head down a ramp and walk up to the right-side food storage cages with wooden crates inside.",
                                                    "Survive and extract."
                                                ],
@@ -2903,7 +3091,10 @@
                                                                                        "#1",
                                                                                        "#0"
                                                                                    ]
-                                                }
+                                                },
+                                     "warnings":  [
+                                                      "Bring all four keys (RB-OB, RB-ORB3, RB-ORB1, RB-ORB2); each opens a different required room. Only the Black Pawn 4th-floor armory is unlocked."
+                                                  ]
                                  },
     "63966fe7ea74a47c2d3fc0e6":  {
                                      "name":  "Return the Favor",
@@ -3135,7 +3326,14 @@
                                                ],
                                      "warnings":  [
                                                       "The wiki also lists Lighthouse for the BTR handover, but game data only lists Woods and Streets of Tarkov."
-                                                  ]
+                                                  ],
+                                     "bring":  [
+                                                   {
+                                                       "item":  "5d1b376e86f774252519444e",
+                                                       "label":  "Bottle of Fierce Hatchling moonshine",
+                                                       "why":  "Hand it to the BTR driver in raid; Ragman mails it to you (not FIR)"
+                                                   }
+                                               ]
                                  },
     "67a096ed77dd677f600804ba":  {
                                      "name":  "Sensory Analysis - Part 2",
@@ -3240,8 +3438,11 @@
                                                ],
                                      "warnings":  [
                                                       "Bug: only these earpieces count: CENS ProFlex DX5, GSSh-01, MSA Sordin, Ops-Core FAST RAC, Earmor M32, Peltor ComTac II/IV/V/VI, Peltor Tactical Sport.",
-                                                      "For the tank helmet kills you must not wear any earpiece."
-                                                  ]
+                                                      "Tank helmet kills: wear the TSh-4M-L soft tank crew helmet and no earpiece at all (the app's 3-item 'don't wear' list is incomplete)."
+                                                  ],
+                                     "conditionsOff":  [
+                                                           "6942b72980d7f587b5b3ca86"
+                                                       ]
                                  },
     "5c1234c286f77406fa13baeb":  {
                                      "name":  "Setup",
@@ -3301,7 +3502,10 @@
                                                     "5a3fc03286f77414d64f9941:1":  [
 
                                                                                    ]
-                                                }
+                                                },
+                                     "warnings":  [
+                                                      "The Dorm room 203 key is required for the bank case; the Dorm room 214 key only opens the optional room and is not a substitute."
+                                                  ]
                                  },
     "675c047fa46173572a0bd878":  {
                                      "name":  "Shipment Tracking",
@@ -3378,13 +3582,15 @@
     "6a7b0df31ea00c9a980e2742":  {
                                      "name":  "Sisyphus",
                                      "howTo":  [
-                                                   "On Woods, get case #1 in the ZB-014 bunker and case #2 by the portable toilets at the USEC checkpoint.",
+                                                   "Woods: take case #1 in the ZB-014 bunker and case #2 by the portable toilets at the USEC checkpoint, then extract alive.",
                                                    "Reserve: stash case #1 at the wooden planks by the guard booth west of the train depot, near the Woods transit.",
                                                    "Lighthouse: stash case #2 in the railcar with the Ural truck at the train platform in the north.",
-                                                   "Extract from Lighthouse or Reserve through the Armored Train."
+                                                   "Once both cases are stashed, extract from Lighthouse or Reserve through the Armored Train."
                                                ],
                                      "warnings":  [
-                                                      "Only an Armored Train extract from Lighthouse or Reserve counts for the final step."
+                                                      "The wiki currently says the cases don't spawn, making this quest impossible to complete. Check before spending raids on it.",
+                                                      "The cases are found-in-raid quest items: if you die or fail to extract while carrying one, it is lost.",
+                                                      "The Armored Train extract only counts after both cases are stashed, and only on Lighthouse or Reserve."
                                                   ],
                                      "photos":  {
                                                     "6a7b0e6d485bcb39de7288de:0":  [
@@ -3536,7 +3742,7 @@
                                                    "Bring a Military cable and a Bulbex cable cutter to Woods.",
                                                    "Stash the cable at the rock next to the RUAF Gate extract.",
                                                    "Take the transit from Woods to Reserve; transits only open 1 min after raid start.",
-                                                   "On Reserve, stash the cutter at the sandbags atop the eastern \"Ð”\" storage warehouse (Bunker Hermetic Door extract)."
+                                                   "On Reserve, stash the cutter at the sandbags by the LAV III atop the eastern warehouse marked Cyrillic D (Bunker Hermetic Door)."
                                                ]
                                  },
     "60e71ce009d7c801eb0c0ec6":  {
@@ -3827,7 +4033,13 @@
                                      "name":  "The Cleaner",
                                      "howTo":  [
                                                    "Kill 10 Raiders or Black Division operatives on Reserve or in The Lab."
-                                               ]
+                                               ],
+                                     "warnings":  [
+                                                      "Only Raiders and Black Division operatives killed on Reserve or in The Lab count. Reshala and his guards on Customs don't."
+                                                  ],
+                                     "conditionsOff":  [
+                                                           "60e745d6479eef59b01b0bdc"
+                                                       ]
                                  },
     "60e71d6d7fcf9c556f325055":  {
                                      "name":  "The Courier",
@@ -3901,7 +4113,10 @@
                                      "howTo":  [
                                                    "Wear a FORT Kiver-M helmet and a 6B43 Zabralo-Sh body armor (EMR).",
                                                    "Kill 5 PMCs on Factory while wearing both."
-                                               ]
+                                               ],
+                                     "warnings":  [
+                                                      "Wear BOTH the 6B43 Zabralo-Sh armor and the Kiver-M helmet; per the wiki and task text, kills only count with both on, despite 'Wear one of'."
+                                                  ]
                                  },
     "666314bafd5ca9577902e03a":  {
                                      "name":  "The Good Times - Part 2",
@@ -3954,9 +4169,17 @@
                                                ],
                                      "warnings":  [
                                                       "The flare must reach a certain height or the objective won't complete.",
-                                                      "The flare and the 6 kills must be done in the same raid.",
-                                                      "Wiki: the area depends on faction and BEARs use the Reserve train depot; this entry lists only the Lighthouse train station."
-                                                  ]
+                                                      "Fire the flare first: the 6-kill objective only appears after it, and the kills must be in the same raid.",
+                                                      "This is the USEC version (Lighthouse train station). BEARs get a separate Administrator quest at the Reserve train depot."
+                                                  ],
+                                     "bring":  [
+                                                   {
+                                                       "item":  "624c0b3340357b5f566e8766",
+                                                       "label":  "RSP-30 reactive signal cartridge (Yellow) (or 26x75mm flare cartridge (Yellow) + ZiD SP-81 26x75 signal pistol)",
+                                                       "map":  "Lighthouse",
+                                                       "why":  "Fire it into the sky inside the train station area; the 26x75mm cartridge needs the signal pistol"
+                                                   }
+                                               ]
                                  },
     "5d25e44386f77409453bce7b":  {
                                      "name":  "The Huntsman Path - Angry Watchman",
@@ -3989,6 +4212,14 @@
                                                    "Bring stun sources: M7290 or Zarya grenades, or a KS-23M with Zvezda flashbang rounds.",
                                                    "Kill 2 PMCs while they're stunned; close-range fights on Factory work well.",
                                                    "Hand in to Jaeger."
+                                               ],
+                                     "bring":  [
+                                                   {
+                                                       "item":  "5a0c27731526d80618476ac4",
+                                                       "count":  3,
+                                                       "label":  "Zarya stun grenade (or Model 7290 Flash Bang grenade, or a KS-23M with 23x75mm Zvezda flashbang rounds)",
+                                                       "why":  "Both PMC kills must be on stunned targets; the wiki lists these stun sources. Extra in case one misses"
+                                                   }
                                                ]
                                  },
     "5d25e44f86f77443e625e385":  {
@@ -3999,7 +4230,8 @@
                                                    "Hand the 2 helmets to Jaeger."
                                                ],
                                      "warnings":  [
-                                                      "Game data accepts only Altyn (Olive Drab), Vulkan-5 (Black) and ULACH IIIA (Black/Desert Tan); the wiki lists more class 4+ helmets."
+                                                      "Any 2 FIR helmets of these 14 count: Altyn, Vulkan-5, ULACH (Black/Tan), TC 800, FAST MT, LShZ-2DTM, Maska-1SCh, TC-2002, Ratnik-BSh, Tor-2, HJELM, ZSh-1-2M.",
+                                                      "Only the listed variants count, e.g. FAST MT (Black) not Tan, Maska-1SCh (Olive Drab) not Killa Edition, Ratnik-BSh (EMR cover) only."
                                                   ]
                                  },
     "5d25e2cc86f77443e47ae019":  {
@@ -4078,7 +4310,7 @@
                                      "name":  "The Key to Success",
                                      "howTo":  [
                                                    "Go to the shopping mall on Interchange.",
-                                                   "Book 1: ÐœÐ£Ð—Ð•Ð™ Ð˜Ð¡Ð¢ÐžÐ Ð˜Ð˜ (Museum of History) store, 2nd floor, in the pile of books on the floor.",
+                                                   "Book 1: 'Museum of History' store (Cyrillic sign, next to ADIK), 2nd floor, in the pile of books on the floor.",
                                                    "Book 2: book store, 1st floor, on the middle shelf in the lowest row that holds books.",
                                                    "Extract and hand both books to Ragman."
                                                ],
@@ -4161,7 +4393,15 @@
                                                                                        "#9",
                                                                                        "#8"
                                                                                    ]
-                                                }
+                                                },
+                                     "bring":  [
+                                                   {
+                                                       "item":  "624c0b3340357b5f566e8766",
+                                                       "count":  2,
+                                                       "label":  "Yellow flare (RSP-30, or 26x75mm yellow + ZiD SP-81 signal pistol)",
+                                                       "why":  "One at the Lighthouse train station warehouse, one at the pier; carry them from Customs through every transit"
+                                                   }
+                                               ]
                                  },
     "6744af0969a58fceba101fed":  {
                                      "name":  "The Price of Independence",
@@ -4231,7 +4471,15 @@
                                                                                        "#9",
                                                                                        "#8"
                                                                                    ]
-                                                }
+                                                },
+                                     "bring":  [
+                                                   {
+                                                       "item":  "624c0b3340357b5f566e8766",
+                                                       "count":  2,
+                                                       "label":  "Yellow flare (RSP-30, or 26x75mm yellow + ZiD SP-81 signal pistol)",
+                                                       "why":  "One at the Lighthouse train station warehouse, one at the pier; carry them from Customs through every transit"
+                                                   }
+                                               ]
                                  },
     "59c512ad86f7741f0d09de9b":  {
                                      "name":  "The Punisher - Part 1",
@@ -4357,7 +4605,14 @@
                                      "howTo":  [
                                                    "Bring stimulants or provisions that give a buff or debuff, and go to Woods.",
                                                    "Kill 15 Scavs on Woods while a stimulant effect is active."
-                                               ]
+                                               ],
+                                     "warnings":  [
+                                                      "A stimulant (or provision) buff or debuff must be active at each kill; the 'On painkillers' effect doesn't count.",
+                                                      "Unconfirmed: game data also tags head hits, the wiki doesn't. If body kills don't tick the counter, switch to headshots."
+                                                  ],
+                                     "conditionsOff":  [
+                                                           "5eaaaa7c93afa0558f3b5a1f"
+                                                       ]
                                  },
     "5d25b6be86f77444001e1b89":  {
                                      "name":  "The Survivalist Path - Thrifty",
@@ -4579,7 +4834,10 @@
                                                ],
                                      "warnings":  [
                                                       "Losing 4 of the 6 matches fails the quest; you must hand over the 1,000,000 Roubles again to retry."
-                                                  ]
+                                                  ],
+                                     "hide":  [
+                                                  "665493a649bd17856482ba77"
+                                              ]
                                  },
     "66058cc9ae4719735349b9ea":  {
                                      "name":  "To Great Heights! - Part 5 [PVP ZONE]",
@@ -4617,7 +4875,15 @@
                                                                                        "#1",
                                                                                        "#0"
                                                                                    ]
-                                                }
+                                                },
+                                     "bring":  [
+                                                   {
+                                                       "item":  "62e910aaf957f2915e0a5e36",
+                                                       "label":  "Digital secure DSP radio transmitter (encoded)",
+                                                       "map":  "Lighthouse",
+                                                       "why":  "Wiki: an encoded DSP is required to cross Zryachiy's mined bridge to the peninsula safely"
+                                                   }
+                                               ]
                                  },
     "5a27bb3d86f77411ea361a21":  {
                                      "name":  "Tracker",
@@ -4725,7 +4991,27 @@
                                                                                        "#1",
                                                                                        "#0"
                                                                                    ]
-                                                }
+                                                },
+                                     "bring":  [
+                                                   {
+                                                       "item":  "5b4391a586f7745321235ab2",
+                                                       "label":  "WI-FI Camera",
+                                                       "map":  "Factory",
+                                                       "why":  "Office corridor camera (day Factory only)"
+                                                   },
+                                                   {
+                                                       "item":  "5b4391a586f7745321235ab2",
+                                                       "label":  "WI-FI Camera",
+                                                       "map":  "Woods",
+                                                       "why":  "Mountain ledge camera"
+                                                   },
+                                                   {
+                                                       "item":  "5b4391a586f7745321235ab2",
+                                                       "label":  "WI-FI Camera",
+                                                       "map":  "Shoreline",
+                                                       "why":  "Pier lighthouse camera"
+                                                   }
+                                               ]
                                  },
     "639136fa9444fb141f4e6eee":  {
                                      "name":  "Watching You",
@@ -4842,6 +5128,7 @@
                                                    "Unlock the director's office, take the flash drive from the desk and hand it over."
                                                ],
                                      "warnings":  [
+                                                      "You need BOTH keys: the closed section key for the grate door and the director's office room key (Peacekeeper mails it) for the office.",
                                                       "The LexOs car dealership premises are riddled with Claymores."
                                                   ],
                                      "photos":  {

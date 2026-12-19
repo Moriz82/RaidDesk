@@ -122,4 +122,21 @@ public class SpotCheckTests
 
         Assert.Null(SpotCheck.Check(Data(q), Running("a"), Me(100, 100)));
     }
+
+    [Fact]
+    public void Anywhere_inside_a_go_to_zone_counts_like_in_game_but_a_mark_needs_its_spot()
+    {
+        // A 20 x 20 m room to find, and another quest's marker spot in its corner.
+        Vec3[] room = [new(0, 0, 0), new(20, 0, 0), new(20, 0, 20), new(0, 0, 20)];
+        var d = Data(
+            Quest("a", Obj("a1", "visit", 1, new ObjectiveZone("customs", new Vec3(10, 1, 10), room))),
+            Quest("b", Obj("b1", "mark", 1, At(18, 18))));
+
+        var r = SpotCheck.Check(d, Running("a", "b"), Me(17.5, 17.5))!;
+
+        Assert.Equal(["a1", "b1"], r.Done.Select(h => h.ObjectiveId).Order());   // in the room, and on the marker
+        Assert.Equal(["a1"], SpotCheck.Check(d, Running("a", "b"), Me(3, 3))!.Done.Select(h => h.ObjectiveId));
+        Assert.Null(SpotCheck.Check(d, Running("a", "b"), Me(25, 10)));       // outside the room, 15 m from its middle
+        Assert.Null(SpotCheck.Check(d, Running("a", "b"), Me(5, 5, 9)));      // the floor above
+    }
 }

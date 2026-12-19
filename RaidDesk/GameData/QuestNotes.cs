@@ -28,6 +28,25 @@ public sealed record QuestNote
     /// a piece of the caption, or "#n" for the nth picture (from 0). An empty list means none of them shows it.
     /// </summary>
     public Dictionary<string, string[]>? Photos { get; init; }
+
+    /// <summary>What to take, replacing the list worked out from the game data (which can't say "any of these").</summary>
+    public NoteItem[]? Bring { get; init; }
+
+    /// <summary>Keys the quest needs that the game data doesn't list.</summary>
+    public NoteItem[]? Keys { get; init; }
+
+    /// <summary>Objectives whose worked-out condition line is wrong; the right words are in <see cref="Warnings"/>.</summary>
+    public string[]? ConditionsOff { get; init; }
+}
+
+/// <summary>An item in a note: its exact name (or id), how many, words to show instead of the name, which map, and why.</summary>
+public sealed record NoteItem
+{
+    public string Item { get; init; } = "";
+    public int Count { get; init; } = 1;
+    public string? Label { get; init; }
+    public string? Map { get; init; }
+    public string? Why { get; init; }
 }
 
 public static partial class QuestNotes
@@ -112,6 +131,15 @@ public static partial class QuestNotes
             if (i >= 0 && i < images.Count && !result.Contains(i)) result.Add(i);
         }
         return [.. result];
+    }
+
+    /// <summary>A note's item by id or exact name (then short name), or null when the game data has no such item.</summary>
+    public static string? ItemId(GameDataSnapshot d, string item)
+    {
+        if (d.Items.ContainsKey(item)) return item;
+        foreach (var i in d.Items.Values) if (string.Equals(i.Name, item, StringComparison.OrdinalIgnoreCase)) return i.Id;
+        foreach (var i in d.Items.Values) if (string.Equals(i.ShortName, item, StringComparison.OrdinalIgnoreCase)) return i.Id;
+        return null;
     }
 
     /// <summary>Whether a warning is about failing the quest (shown up front) rather than a tip.</summary>
