@@ -88,6 +88,16 @@ public class LogTests
     }
 
     [Fact]
+    public void A_match_over_on_the_backend_socket_ends_the_raid()
+    {
+        var events = ParseAll(
+            "2026-12-19 16:15:45.095|1.3.5.1.49322|Info|backend|WebSocketSharp - binary message received: type=Notification, trackingId=6b270210d1f278dc0418238d, payloadType=userMatchOver, payloadLength=389\n" +
+            "2026-12-19 16:16:16.014|1.3.5.1.49322|Info|backend|WebSocketSharp - binary message received: type=Notification, trackingId=6b27022fa25bc99a9a0f0daf, payloadType=groupMatchRaidNotReady, payloadLength=300\n");
+        var end = Assert.Single(events);
+        Assert.Equal(new DateTime(2026, 12, 19, 16, 15, 45, 95), Assert.IsType<RaidExitedEvent>(end).At.DateTime);
+    }
+
+    [Fact]
     public void Tail_handles_entries_split_across_reads_and_resumes_from_committed_offset()
     {
         var path = TempFile("");

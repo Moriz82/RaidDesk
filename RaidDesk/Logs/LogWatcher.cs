@@ -171,7 +171,8 @@ public sealed partial class LogWatcher : BackgroundService
     {
         var name = System.IO.Path.GetFileName(file);
         return name.Contains("application", StringComparison.OrdinalIgnoreCase)
-            || name.Contains("notifications", StringComparison.OrdinalIgnoreCase);
+            || name.Contains("notifications", StringComparison.OrdinalIgnoreCase)
+            || name.Contains("backend", StringComparison.OrdinalIgnoreCase);
     }
 
     private static DateTime? FolderTime(string name)
@@ -307,6 +308,8 @@ public sealed partial class LogWatcher : BackgroundService
     {
         var raid = _live.Raid;
         if (raid.Phase is RaidPhase.Idle or RaidPhase.Ended) return false;
+        // A line from before this raid loaded (an older log read late) can't end it.
+        if (raid.LoadingAt is { } loading && at < loading) return false;
         if (raid.StartedAt != null)
         {
             _progress.AddRaid(new RaidRecord

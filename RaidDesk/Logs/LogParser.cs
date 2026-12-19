@@ -156,6 +156,14 @@ public static partial class LogParser
             yield break;
         }
 
+        // The backend log gets the same "match over" notification straight off the socket. Since 1.3.5.1 that's
+        // sometimes the only trace of a raid ending (a game error can stop the push-notifications line).
+        if (msg.Contains("payloadType=userMatchOver"))
+        {
+            yield return new RaidExitedEvent(e.At, null, null);
+            yield break;
+        }
+
         if (msg.Contains("Got notification | ChatMessageReceived"))
         {
             foreach (var ev in ParseChatMessage(e))
