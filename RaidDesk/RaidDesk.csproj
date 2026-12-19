@@ -20,6 +20,7 @@
     <None Update="Tools\ocr.ps1" CopyToOutputDirectory="PreserveNewest" />
     <!-- Storyline and endings (tarkov.dev doesn't publish these). -->
     <Content Update="GameData\story.json" CopyToOutputDirectory="PreserveNewest" />
+    <Content Update="GameData\quest-notes.json" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>
 
 </Project>

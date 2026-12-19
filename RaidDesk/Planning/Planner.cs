@@ -430,7 +430,7 @@ public static partial class Planner
         }
         score += task.Xp / 2000.0;
 
-        var objectives = task.Objectives.Select(o => new ObjectiveView(
+        var objectives = task.Objectives.Where(o => !task.IsHidden(o.Id)).Select(o => new ObjectiveView(
             o.Id,
             o.Description,
             o.Type,

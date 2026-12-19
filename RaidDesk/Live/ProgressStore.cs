@@ -22,6 +22,8 @@ public sealed class ModeProgress
     public Dictionary<string, TaskProgress> Tasks { get; set; } = new();
     /// <summary>Objective id to how many of it you have done (only for objectives you tick off).</summary>
     public Dictionary<string, int> Objectives { get; set; } = new();
+    /// <summary>Objective id to the spots ("x,z") a screenshot there ticked off, so one spot only counts once.</summary>
+    public Dictionary<string, List<string>> SpotsDone { get; set; } = new();
     /// <summary>Quest id to how far along it is, 0 to 100, as its bar on your Tasks tab showed it last.</summary>
     public Dictionary<string, int> Percent { get; set; } = new();
     /// <summary>Hideout station id to built level.</summary>
@@ -144,6 +146,21 @@ public sealed class ProgressStore
         {
             if (done <= 0) p.Objectives.Remove(objectiveId);
             else p.Objectives[objectiveId] = done;
+        });
+
+    /// <summary>
+    /// A screenshot at an objective's spot: sets its count and remembers the spot. With <paramref name="spot"/> null,
+    /// <paramref name="done"/> is set and <paramref name="forgetSpot"/> (if given) is forgotten (undo).
+    /// </summary>
+    public void SetObjectiveAtSpot(string mode, string objectiveId, int done, string? spot, string? forgetSpot = null) =>
+        Change(mode, p =>
+        {
+            if (done <= 0) p.Objectives.Remove(objectiveId);
+            else p.Objectives[objectiveId] = done;
+            if (!p.SpotsDone.TryGetValue(objectiveId, out var list)) p.SpotsDone[objectiveId] = list = [];
+            if (spot != null && !list.Contains(spot)) list.Add(spot);
+            if (forgetSpot != null) list.Remove(forgetSpot);
+            if (list.Count == 0) p.SpotsDone.Remove(objectiveId);
         });
 
     /// <summary>A quest's progress bar as last seen, 0 to 100; null forgets it.</summary>

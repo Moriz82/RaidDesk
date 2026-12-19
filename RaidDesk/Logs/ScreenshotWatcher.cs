@@ -21,17 +21,43 @@ public sealed partial class ScreenshotWatcher : BackgroundService
     private readonly EventHub _hub;
     private readonly Stash.StashScanner _stash;
     private readonly ILogger<ScreenshotWatcher> _log;
+    private readonly GameData.GameDataService _data;
+    private readonly ProgressStore _progress;
     private readonly HashSet<string> _seen = new(StringComparer.OrdinalIgnoreCase);
     private string? _folder;
     private DateTime _folderStamp;
 
-    public ScreenshotWatcher(SettingsStore settings, LiveState live, EventHub hub, Stash.StashScanner stash, ILogger<ScreenshotWatcher> log)
+    public ScreenshotWatcher(SettingsStore settings, LiveState live, EventHub hub, Stash.StashScanner stash, GameData.GameDataService data, ProgressStore progress, ILogger<ScreenshotWatcher> log)
     {
         _settings = settings;
         _live = live;
         _hub = hub;
         _stash = stash;
+        _data = data;
+        _progress = progress;
         _log = log;
+    }
+
+    /// <summary>A screenshot standing on an objective's spot ticks that objective off (see <see cref="Planning.SpotCheck"/>).</summary>
+    private void TickSpot(PlayerPosition pos)
+    {
+        try
+        {
+            if (_data.Current is not { } d) return;
+            var mode = _live.Mode;
+            var result = Planning.SpotCheck.Check(d, _progress.Snapshot(mode), pos);
+            if (result == null) return;
+            foreach (var hit in result.Done)
+            {
+                _progress.SetObjectiveAtSpot(mode, hit.ObjectiveId, hit.After, hit.Spot);
+                _live.AddFeed("spot", $"Done from your screenshot: {hit.Text} ({hit.Task})");
+            }
+            _live.LastSpot = result;
+        }
+        catch (Exception ex)
+        {
+            _log.LogWarning(ex, "Checking the screenshot against objective spots failed");
+        }
     }
 
     public static bool TryParse(string fileName, out double x, out double y, out double z, out double yawDegrees)
@@ -119,11 +145,17 @@ public sealed partial class ScreenshotWatcher : BackgroundService
         var inRaid = raid.Phase is RaidPhase.InRaid or RaidPhase.Loading or RaidPhase.Matching;
         if (inRaid)
         {
-            // Only the newest position matters.
-            var newest = Path.GetFileName(fresh[^1]);
-            if (!TryParse(newest, out var x, out var y, out var z, out var yaw)) return;
-            _live.SetPosition(new PlayerPosition(raid.MapId, x, y, z, yaw, DateTimeOffset.Now));
-            _hub.Publish("position");
+            // Each shot moves you on the map, and a shot taken standing on an objective ticks it off.
+            var moved = false;
+            foreach (var file in fresh)
+            {
+                if (!TryParse(Path.GetFileName(file), out var x, out var y, out var z, out var yaw)) continue;
+                var pos = new PlayerPosition(raid.MapId, x, y, z, yaw, DateTimeOffset.Now);
+                _live.SetPosition(pos);
+                moved = true;
+                TickSpot(pos);
+            }
+            if (moved) _hub.Publish("position");
             return;
         }
 

@@ -67,24 +67,64 @@ public static class GameDataParser
     {
         var result = new Dictionary<string, TaskInfo>();
         var tasks = data.TryGetProperty("tasks", out var t) ? t : data;
+        var questItems = new Dictionary<string, string>();
+        if (data.TryGetProperty("questItems", out var qi))
+        {
+            foreach (var q in Values(qi))
+            {
+                if (Str(q, "id") is { Length: > 0 } qid) questItems[qid] = Tr(tr, Str(q, "name"));
+            }
+        }
+
         foreach (var task in Values(tasks))
         {
             var id = Str(task, "id");
             if (id.Length == 0) continue;
 
-            var objectives = Arr(task, "objectives").Select(o => new TaskObjective(
-                Id: Str(o, "id"),
-                Description: Tr(tr, Str(o, "description")),
-                Type: Str(o, "type"),
-                Optional: Bool(o, "optional"),
-                Count: Math.Max(1, (int)Num(o, "count", 1)),
-                FoundInRaid: Bool(o, "foundInRaid"),
-                ItemIds: Ids(o, "items"),
-                MapIds: Ids(o, "maps"),
-                Zones: Arr(o, "zones").Select(z => new ObjectiveZone(Str(z, "map"), V3(z, "position"), Outline(z))).ToArray()
-            )).ToArray();
+            var objectives = Arr(task, "objectives").Select(o =>
+            {
+                var zones = Arr(o, "zones").Select(z => new ObjectiveZone(Str(z, "map"), V3(z, "position"), Outline(z))).ToArray();
+                // A quest item to pick up has no zone, but tarkov.dev lists where it can lie: those spots go on the map.
+                if (zones.Length == 0)
+                {
+                    zones = Arr(o, "possibleLocations")
+                        .SelectMany(l => Arr(l, "positions").Select(p => new ObjectiveZone(Str(l, "map"), V3Of(p), [])))
+                        .Where(z => z.MapId.Length > 0)
+                        .ToArray();
+                }
+                return new TaskObjective(
+                    Id: Str(o, "id"),
+                    Description: Tr(tr, Str(o, "description")),
+                    Type: Str(o, "type"),
+                    Optional: Bool(o, "optional"),
+                    Count: Math.Max(1, (int)Num(o, "count", 1)),
+                    FoundInRaid: Bool(o, "foundInRaid"),
+                    // "Use" objectives (flares, signal pistols) list their items under useAny.
+                    ItemIds: Ids(o, "items") is { Length: > 0 } items ? items : Ids(o, "useAny"),
+                    MapIds: Ids(o, "maps"),
+                    Zones: zones,
+                    QuestItem: StrOrNull(o, "questItem") is { } qid && questItems.TryGetValue(qid, out var qn) ? qn : null,
+                    Needs: Needs(o));
+            }).ToArray();
+
+            // Fail conditions other than "another quest's status": dying, killing the wrong target, the wrong place.
+            var failRules = Arr(task, "failConditions")
+                .Where(f => Str(f, "type") is { Length: > 0 } ft && ft != "taskStatus")
+                .Select(f => new FailRule(
+                    Str(f, "id"), Str(f, "type"), Ids(f, "maps"),
+                    Arr(f, "zones").Select(z => new ObjectiveZone(Str(z, "map"), V3(z, "position"), Outline(z))).ToArray(),
+                    Needs(f),
+                    Ids(f, "items") is { Length: > 0 } fi ? fi : Ids(f, "useAny")))
+                .ToArray();
+            var failZones = failRules.SelectMany(f => f.Zones).ToArray();
+            var hidden = objectives
+                .Where(o => o.Optional && o.Zones.Length > 0 && failZones.Length > 0
+                    && o.Zones.Count(z => failZones.Any(fz => fz.MapId == z.MapId && Near(fz.Position, z.Position, 2))) * 2 >= o.Zones.Length)
+                .Select(o => o.Id)
+                .ToArray();
 
             var finish = task.TryGetProperty("finishRewards", out var fr) ? fr : default;
+            var start = task.TryGetProperty("startRewards", out var sr) ? sr : default;
 
             result[id] = new TaskInfo(
                 Id: id,
@@ -111,9 +151,83 @@ public static class GameDataParser
                     .ToArray(),
                 Rewards: Rewards(finish),
                 Other: Arr(task, "otherRequirements").Select(o => new OtherRequirement(
-                    Str(o, "type"), Ids(o, "traders"), StrOrNull(o, "variableId"), StrOrNull(o, "compareMethod"), Num(o, "value"))).ToArray());
+                    Str(o, "type"), Ids(o, "traders"), StrOrNull(o, "variableId"), StrOrNull(o, "compareMethod"), Num(o, "value"))).ToArray(),
+                ImageLink: StrOrNull(task, "taskImageLink"),
+                StartItems: start.ValueKind == JsonValueKind.Object
+                    ? Arr(start, "items").Select(i => new ItemCount(Str(i, "item"), Math.Max(1, (int)Num(i, "count", 1)))).Where(i => i.ItemId.Length > 0).ToArray()
+                    : [],
+                Keys: Arr(task, "neededKeys").Select(k => new NeededKeys(Str(k, "map"), Ids(k, "keys"))).Where(k => k.KeyIds.Length > 0).ToArray(),
+                FailRules: failRules,
+                HiddenObjectives: hidden);
         }
         return result;
+    }
+
+    private static bool Near(Vec3 a, Vec3 b, double metres) =>
+        Math.Abs(a.X - b.X) <= metres && Math.Abs(a.Z - b.Z) <= metres && Math.Abs(a.Y - b.Y) <= metres * 2;
+
+    private static readonly System.Text.RegularExpressions.Regex BodyPartRx = new(@"([A-Za-z]+)$");
+
+    /// <summary>An objective's (or fail condition's) conditions: gear, weapon, time, distance, targets, keys.</summary>
+    private static ObjectiveNeeds Needs(JsonElement o)
+    {
+        string[] IdsOf(JsonElement e) => Values(e)
+            .Select(x => x.ValueKind == JsonValueKind.String ? x.GetString()! : Str(x, "id"))
+            .Where(s => s.Length > 0).ToArray();
+        string[][] Groups(string name) => Arr(o, name)
+            .Select(g => g.ValueKind switch
+            {
+                JsonValueKind.Array => IdsOf(g),
+                JsonValueKind.String => [g.GetString()!],
+                JsonValueKind.Object => Str(g, "id") is { Length: > 0 } one ? [one] : [],
+                _ => [],
+            })
+            .Where(g => g.Length > 0).ToArray();
+        string[] Parts(JsonElement e, string name) => (e.ValueKind == JsonValueKind.Object && e.TryGetProperty(name, out var v) ? v : default) switch
+        {
+            { ValueKind: JsonValueKind.Array } a => a.EnumerateArray().Select(x => x.GetString() ?? "").ToArray(),
+            { ValueKind: JsonValueKind.String } s => [s.GetString() ?? ""],
+            _ => [],
+        };
+        string Part(string p) => BodyPartRx.Match(p) is { Success: true } m ? m.Groups[1].Value : p;
+
+        string? distance = o.TryGetProperty("distance", out var dist) && dist.ValueKind == JsonValueKind.Object && Num(dist, "value") > 0
+            ? $"{Str(dist, "compareMethod")} {Num(dist, "value")} m" : null;
+        var health = new List<string>();
+        foreach (var (key, who) in new[] { ("healthEffect", "you"), ("playerHealthEffect", "you"), ("enemyHealthEffect", "target") })
+        {
+            if (!o.TryGetProperty(key, out var h) || h.ValueKind != JsonValueKind.Object) continue;
+            var fx = Parts(h, "effects");
+            if (fx.Length == 0) continue;
+            var secs = h.TryGetProperty("time", out var tm) && tm.ValueKind == JsonValueKind.Object ? Num(tm, "value") : 0;
+            health.Add($"{who}: {string.Join(" or ", fx)}{(secs > 0 ? $" for {secs:0} s" : "")}");
+        }
+        var from = NumOrNull(o, "timeFromHour");
+        var until = NumOrNull(o, "timeUntilHour");
+        var timed = from is { } fh && until is { } uh && (fh != 0 || uh != 0);
+        var marker = o.TryGetProperty("markerItem", out var mk) ? mk.ValueKind switch
+        {
+            JsonValueKind.String => mk.GetString(),
+            JsonValueKind.Object => StrOrNull(mk, "id"),
+            _ => null,
+        } : null;
+
+        var needs = new ObjectiveNeeds(
+            Wearing: Groups("wearing"),
+            NotWearing: Ids(o, "notWearing"),
+            Weapons: Ids(o, "usingWeapon"),
+            WeaponMods: Groups("usingWeaponMods"),
+            Keys: Groups("requiredKeys"),
+            MarkerItem: marker,
+            Distance: distance,
+            FromHour: timed ? (int)from!.Value : null,
+            UntilHour: timed ? (int)until!.Value : null,
+            BodyParts: Parts(o, "bodyParts").Select(Part).Where(p => p.Length > 0).Distinct().ToArray(),
+            Targets: Arr(o, "targetNames").Select(t => t.GetString() ?? "").Where(t => t.Length > 0).ToArray(),
+            HealthEffects: [.. health],
+            ExitStatus: Arr(o, "exitStatus").Select(t => t.GetString() ?? "").Where(t => t.Length > 0).ToArray(),
+            ExitName: StrOrNull(o, "exitName"));
+        return needs.IsEmpty ? ObjectiveNeeds.None : needs;
     }
 
     private static TaskRewards? Rewards(JsonElement finish)
@@ -376,6 +490,9 @@ public static class GameDataParser
         e.ValueKind == JsonValueKind.Object && e.TryGetProperty(name, out var p) && p.ValueKind == JsonValueKind.Object
             ? new Vec3(Num(p, "x"), Num(p, "y"), Num(p, "z"))
             : default;
+
+    private static Vec3 V3Of(JsonElement p) =>
+        p.ValueKind == JsonValueKind.Object ? new Vec3(Num(p, "x"), Num(p, "y"), Num(p, "z")) : default;
 
     private static Vec3[] Outline(JsonElement e) => Arr(e, "outline")
         .Where(p => p.ValueKind == JsonValueKind.Object)

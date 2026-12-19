@@ -333,9 +333,158 @@ kbd {
 .steps li .grow { flex: 1; min-width: 0; }
 .route-tools { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin: 8px 0; }
 .route-tools select { background: var(--panel); border: 1px solid var(--rule); border-radius: 4px; padding: 2px 6px; max-width: 190px; }
-.pickq { display: grid; gap: 2px; margin-top: 8px; }
-.pickq label { display: flex; gap: 8px; align-items: baseline; padding: 3px 0; cursor: pointer; }
-.pickq label.off .grow { color: var(--faint); }
+.steps li[data-stop] { cursor: pointer; }
+.steps li[data-stop]:hover { background: rgba(226, 179, 60, 0.06); }
+.nextstep .ns-photo { display: block; margin: 8px 0 0; padding: 0; max-width: 340px; background: none; border: 0; text-align: left; cursor: zoom-in; color: inherit; }
+.nextstep .ns-photo[hidden] { display: none; }
+.nextstep .ns-photo img { display: block; width: 100%; height: auto; border: 1px solid var(--rule); }
+.nextstep .ns-photo:hover img, .nextstep .ns-photo:focus-visible img { border-color: var(--ochre); }
+.nextstep .ns-photo .ns-cap { display: block; font-size: var(--s0); color: var(--dust); margin-top: 3px; }
+.nextstep .ns-side { font-size: var(--s0); color: var(--dust); margin-top: 4px; }
+.nextstep .ns-side b { color: var(--flare); }
+
+/* Extracts in the rail, by your spawn side: open ones in green, the other side's greyed out. */
+.side-head { margin: 0 0 2px; font-size: var(--s2); }
+.side-head b { color: var(--flare); }
+.side-head .sub { font-size: var(--s0); margin-left: 4px; }
+.line.ex.open .grow { color: var(--bone); font-weight: 600; }
+.line.ex.closed { opacity: 0.5; }
+.line.ex.closed .dot { background: var(--faint); }
+.line.ex .ex-tag { color: var(--faint); font-size: var(--s0); font-weight: 400; margin-left: 4px; }
+.warn-note { margin: 0 0 8px; padding: 6px 8px; border-left: 3px solid var(--ochre); background: var(--ochre-dim); font-size: var(--s0); }
+
+/* Quest cards in the Map rail: click to put a quest in the raid or take it out. Same size either way, so nothing moves. */
+.qgroup { margin: 10px 0 4px; color: var(--dust); font-size: var(--s0); text-transform: uppercase; letter-spacing: 0.06em; }
+.qcards { display: grid; gap: 6px; }
+.qcard {
+  display: grid;
+  grid-template-columns: 52px 1fr 22px;
+  gap: 10px;
+  align-items: center;
+  width: 100%;
+  padding: 5px 8px 5px 5px;
+  text-align: left;
+  background: var(--ground);
+  border: 1px solid var(--rule);
+  border-left: 3px solid var(--rule);
+  border-radius: 4px;
+  cursor: pointer;
+  color: var(--faint);
+  transition: border-color 0.12s, background-color 0.12s, color 0.12s;
+}
+.qcard:hover { border-color: var(--dust); }
+.qcard.on { background: #2a2717; border-color: var(--ochre-dim); border-left-color: var(--ochre); color: var(--bone); }
+.qcard.on:hover { border-color: var(--ochre); }
+.qcard .qc-img { width: 52px; height: 38px; object-fit: cover; border-radius: 2px; background: #2a2c27; filter: grayscale(1) brightness(0.55); transition: filter 0.12s; }
+.qcard.on .qc-img { filter: none; }
+.qcard .qc-body { min-width: 0; display: grid; }
+.qcard .qc-name { font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.qcard .qc-meta { font-size: var(--s0); color: var(--faint); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.qcard.on .qc-meta { color: var(--dust); }
+.qcard .pct { margin-left: 6px; }
+.qcard:not(.on) .pct { border-color: var(--faint); color: var(--faint); }
+.qcard .qc-check { width: 20px; height: 20px; border: 1.5px solid var(--faint); border-radius: 3px; display: grid; place-items: center; font-weight: 700; font-size: 14px; }
+.qcard.on .qc-check { background: var(--ochre); border-color: var(--ochre); color: #1d1a10; }
+.qcard.on .qc-check::before { content: "✓"; }
+
+/* Spot panel: what to do at the spot under the pointer, with the wiki's photo of it. */
+.poi {
+  position: absolute;
+  z-index: 3;
+  width: 380px;
+  max-height: calc(100% - 16px);
+  overflow: hidden;
+  pointer-events: none;
+  background: rgba(20, 22, 18, 0.97);
+  border: 1px solid var(--rule);
+  border-top: 3px solid var(--ochre);
+  border-radius: 4px;
+  padding: 10px 12px 10px;
+  box-shadow: 0 10px 30px rgba(0, 0, 0, 0.55);
+  display: grid;
+  gap: 6px;
+  align-content: start;
+}
+.poi p { margin: 0; }
+.poi .poi-kicker { color: var(--ochre); font-size: var(--s0); text-transform: uppercase; letter-spacing: 0.06em; }
+.poi .poi-task { font-weight: 700; font-size: var(--s2); line-height: 1.2; }
+.poi .poi-task .sub { font-weight: 400; font-size: var(--s0); margin-left: 4px; }
+.poi .k { display: block; color: var(--dust); font-size: var(--s-1); text-transform: uppercase; letter-spacing: 0.06em; }
+.poi .poi-do { background: #2b2d28; border-left: 3px solid var(--ochre); padding: 6px 8px; }
+.poi .poi-do b { font-size: var(--s1); }
+.poi .poi-do.done { border-left-color: var(--flare); }
+.poi .poi-line { display: flex; flex-wrap: wrap; gap: 4px 8px; align-items: center; font-size: var(--s0); }
+.poi .poi-line .k { flex-basis: 100%; }
+.poi .poi-line .tile { width: 34px; height: 34px; }
+.poi .poi-photo { margin: 2px 0 0; }
+.poi .poi-photo img { width: 100%; height: auto; border: 1px solid var(--rule); }
+.poi figcaption { font-size: var(--s0); color: var(--bone); margin-top: 4px; }
+.poi .poi-thumbs { display: grid; grid-template-columns: repeat(4, 1fr); gap: 4px; }
+.poi .poi-thumbs img { width: 100%; aspect-ratio: 4 / 3; object-fit: cover; border: 1px solid var(--rule); }
+.poi .poi-credit { color: var(--faint); font-size: var(--s-1); }
+.poi .poi-hint { color: var(--ochre); font-size: var(--s0); }
+
+/* Lightbox: a spot's wiki photos, as big as the screen allows. */
+.lb {
+  position: fixed;
+  inset: 0;
+  z-index: 50;
+  display: grid;
+  place-items: center;
+  padding: 24px;
+  background: rgba(10, 11, 9, 0.88);
+}
+.lb[hidden] { display: none; }
+.lb-panel {
+  display: grid;
+  grid-template-rows: auto minmax(0, 1fr) auto auto;
+  gap: 10px;
+  width: min(1500px, 100%);
+  height: min(100%, 1000px);
+  padding: 12px 14px;
+  background: var(--ground);
+  border: 1px solid var(--rule);
+  border-top: 3px solid var(--ochre);
+  border-radius: 4px;
+  box-shadow: 0 20px 60px rgba(0, 0, 0, 0.6);
+}
+.lb-top { display: flex; gap: 12px; align-items: flex-start; }
+.lb-head { flex: 1; min-width: 0; }
+.lb-title { margin: 0; font-weight: 700; font-size: var(--s3, 1.25rem); }
+.lb-sub { margin: 2px 0 0; color: var(--dust); }
+.lb-x { flex: none; min-width: 34px; font-size: 16px; }
+.lb-stage { position: relative; display: grid; place-items: center; min-height: 0; }
+.lb-fig { margin: 0; display: grid; grid-template-rows: minmax(0, 1fr) auto; justify-items: center; gap: 6px; width: 100%; height: 100%; min-height: 0; }
+.lb-fig img { max-width: 100%; max-height: 100%; min-height: 0; object-fit: contain; border: 1px solid var(--rule); background: #111; }
+.lb-fig figcaption { font-size: var(--s1); color: var(--bone); text-align: center; max-width: 900px; }
+.lb-empty { color: var(--dust); }
+.lb-nav {
+  position: absolute;
+  top: 50%;
+  transform: translateY(-50%);
+  z-index: 1;
+  width: 44px;
+  height: 64px;
+  font-size: 34px;
+  line-height: 1;
+  color: var(--bone);
+  background: rgba(20, 22, 18, 0.8);
+  border: 1px solid var(--rule);
+  border-radius: 4px;
+  cursor: pointer;
+}
+.lb-nav:hover, .lb-nav:focus-visible { border-color: var(--ochre); color: var(--ochre); }
+.lb-nav.prev { left: 0; }
+.lb-nav.next { right: 0; }
+.lb-thumbs { display: flex; gap: 6px; overflow-x: auto; padding-bottom: 2px; }
+.lb-thumbs button { flex: none; padding: 0; background: none; border: 2px solid transparent; border-radius: 3px; cursor: pointer; opacity: 0.6; }
+.lb-thumbs button:hover { opacity: 1; }
+.lb-thumbs button.on { border-color: var(--ochre); opacity: 1; }
+.lb-thumbs img { display: block; width: 96px; height: 64px; object-fit: cover; }
+.lb-foot { display: flex; flex-wrap: wrap; gap: 6px 12px; align-items: center; font-size: var(--s0); }
+.lb-foot .grow { flex: 1; }
+.lb-count { color: var(--dust); }
+.lb-foot .poi-credit { color: var(--faint); font-size: var(--s-1); }
 
 svg .sil circle { fill: #3c4135; }
 svg text { fill: var(--bone); paint-order: stroke; stroke: #151713; font-family: var(--font); pointer-events: none; }
@@ -358,6 +507,13 @@ svg .rd-ex.pmc { fill: var(--flare); }
 svg .rd-ex.shared { fill: var(--ochre); }
 svg .rd-ex.scav { fill: #b9b26a; }
 svg .rd-ex.chosen { stroke: var(--bone); }
+/* By spawn side: open from your spawn gets a bright ring, the other side's are greyed out. */
+svg .rd-ex.open { stroke: var(--bone); }
+svg .rd-ex.closed { fill: #5d6056; opacity: 0.7; }
+svg text.lbl.exit.open { font-weight: 700; }
+svg text.lbl.exit.closed { fill: #7d7f74; }
+svg .rd-myspawn { fill: rgba(121, 167, 196, 0.35); stroke: var(--steel); }
+svg text.lbl.spawn { fill: var(--steel); font-weight: 700; }
 svg .rd-transit { fill: var(--steel); }
 svg .rd-hazard { fill: rgba(207, 91, 62, 0.16); stroke: var(--rust); }
 svg .rd-lock { fill: #c9a8e8; }
@@ -374,6 +530,74 @@ svg .rd-stopn { fill: #1d1a10; stroke: none; font-weight: 700; }
 svg .rd-start { fill: none; stroke: var(--bone); }
 svg .rd-me { fill: var(--bone); stroke: #151713; }
 svg .rd-me-ring { fill: rgba(220, 214, 191, 0.12); stroke: var(--bone); }
+/* Hover targets: the small diamonds get a wider invisible ring; zones stay click-through so panning works. */
+svg .rd-hit { fill: transparent; cursor: zoom-in; }
+svg .rd-obj, svg .rd-stop { cursor: zoom-in; }
+svg .rd-zone { pointer-events: none; }
+/* Focus: a hovered card, route step or spot lights up its spots and dims the other quests. */
+svg #overlay [data-t] { transition: opacity 0.12s; }
+svg #overlay.focus [data-t]:not(.hl) { opacity: 0.25; }
+svg #overlay.focus .rd-obj.hl, svg #overlay.focus .rd-stop.hl { stroke: #fff; stroke-width: 2.5px; vector-effect: non-scaling-stroke; opacity: 1; }
+svg #overlay.focus .rd-obj.hl.off { fill: var(--dust); }
+svg #overlay.focus .rd-zone.hl { fill: rgba(255, 255, 255, 0.16); stroke: #fff; opacity: 1; }
+svg #overlay.focus .rd-hit.hl { fill: rgba(255, 255, 255, 0.14); }
+
+/* ---------- Quest card: the game's Tasks-tab layout, shown when you hover a quest anywhere ---------- */
+
+.taskcard {
+  position: fixed;
+  z-index: 50;
+  width: 600px;
+  max-width: calc(100vw - 16px);
+  max-height: calc(100vh - 16px);
+  overflow: hidden;
+  pointer-events: none;
+  background: #101214;
+  border: 1px solid #4a4e50;
+  box-shadow: 0 14px 40px rgba(0, 0, 0, 0.7);
+  color: #d8d8d0;
+  font-size: var(--s0);
+}
+.taskcard .tc-head {
+  display: flex;
+  align-items: baseline;
+  gap: 12px;
+  padding: 7px 12px;
+  background: linear-gradient(180deg, #6b5427, #3b2f17);
+  border-bottom: 1px solid #000;
+}
+.taskcard .tc-name { font-weight: 700; font-size: var(--s2); color: #f2ecd6; flex: 1; min-width: 0; }
+.taskcard .tc-map { color: #e9dfc1; }
+.taskcard .tc-status { font-weight: 700; color: #e9dfc1; }
+.taskcard .tc-status.active { color: #e8d34a; }
+.taskcard .tc-status.completed { color: var(--flare); }
+.taskcard .tc-status.failed { color: var(--rust); }
+.taskcard .tc-top { display: grid; grid-template-columns: auto 1fr; gap: 12px; padding: 10px 12px 4px; }
+.taskcard .tc-img { width: 200px; height: auto; max-height: 130px; object-fit: cover; border: 1px solid #2c2f31; }
+.taskcard .tc-text { min-width: 0; }
+.taskcard .tc-meta { margin: 0 0 6px; color: #a9a99c; }
+.taskcard .tc-dialogue { margin: 0; color: #c9c9bd; line-height: 1.4; white-space: pre-line; display: -webkit-box; -webkit-line-clamp: 4; -webkit-box-orient: vertical; overflow: hidden; }
+.taskcard h4 { margin: 10px 12px 5px; font-size: var(--s0); font-weight: 700; color: #f2ecd6; }
+.taskcard .tc-objs { display: grid; gap: 2px; margin: 0 12px; }
+.taskcard .tc-obj { display: grid; grid-template-columns: 1fr auto auto 18px; gap: 10px; align-items: center; padding: 5px 8px; background: #4a4e50; color: #f4f4ee; font-weight: 600; }
+.taskcard .tc-obj.done { background: #33392f; color: #b9c6ad; }
+.taskcard .tc-otext i { font-weight: 400; color: #d0d0c8; }
+.taskcard .tc-obj .tag.fir { margin-left: 4px; font-weight: 400; }
+.taskcard .tc-bar { width: 110px; height: 8px; background: #111; border: 1px solid #2a2a2a; }
+.taskcard .tc-bar i { display: block; height: 100%; background: #b8bcb0; }
+.taskcard .tc-count { min-width: 40px; text-align: right; }
+.taskcard .tc-tick { color: var(--flare); font-weight: 700; text-align: center; }
+.taskcard .tc-items { display: flex; flex-wrap: wrap; gap: 4px; margin: 0 12px; }
+.taskcard .tc-item { display: flex; align-items: center; gap: 6px; background: #1c1f21; border: 1px solid #2c2f31; padding: 3px 8px 3px 3px; max-width: 280px; }
+.taskcard .tc-item .tile { width: 40px; height: 40px; flex: none; }
+.taskcard .tc-item span:last-child { display: grid; line-height: 1.2; }
+.taskcard .tc-item small { color: #9a9a8e; font-size: var(--s-1); }
+.taskcard .tile.tc-exp { background: #2b2d1e; color: #e8d34a; font-weight: 700; font-size: var(--s-1); }
+.taskcard .tile.tc-rep { background: #1e2a33; color: var(--steel); font-weight: 700; }
+.taskcard .tc-unlocks { margin: 6px 12px 0; color: #a9a99c; }
+.taskcard > :last-child { margin-bottom: 12px; }
+[data-card] { cursor: help; }
+.qcard[data-card] { cursor: pointer; }
 /* ---------- Stash ---------- */
 
 .page { padding: 22px 26px 30px; max-width: 1840px; }
@@ -430,7 +654,8 @@ table.inv tr.group td { padding-top: 16px; color: var(--dust); border-bottom: 0;
 .state.available { border-color: var(--dust); color: var(--bone); }
 .state.failed { border-color: var(--rust); color: var(--rust); }
 .state.locked { color: var(--faint); }
-.qrow .acts { display: flex; gap: 4px; opacity: 0.55; }
+.qrow .acts { display: flex; gap: 4px; opacity: 0; transition: opacity .12s; }
+@media (hover: none) { .qrow .acts { opacity: 1; } }
 .qrow > .head:hover .acts, .qrow.open .acts, .qrow .acts:focus-within { opacity: 1; }
 .qrow .body { display: none; padding: 2px 4px 14px 108px; }
 .qrow.open .body { display: block; }
@@ -570,4 +795,75 @@ details.how li { margin: 4px 0; }
 @media (prefers-reduced-motion: no-preference) {
   .raidpill.live { animation: pulse 2.4s ease-in-out infinite; }
   @keyframes pulse { 50% { box-shadow: 0 0 0 4px var(--flare-dim); } }
+}
+
+/* Warnings: what fails a quest or wastes a raid. Rust, always visible. */
+.warn-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 3px; }
+.warn-list li { padding: 5px 8px 5px 26px; background: var(--rust-dim); border-left: 3px solid var(--rust); color: #f0d6cc; line-height: 1.35; position: relative; }
+.warn-list li::before { content: "!"; position: absolute; left: 9px; top: 4px; font-weight: 700; color: var(--rust); }
+.taskcard .tc-warn:not(:empty) { margin: 8px 12px 0; }
+
+/* How to do it: a real sequence, so numbered. */
+.howto { margin: 0 12px; padding-left: 20px; display: grid; gap: 2px; line-height: 1.35; }
+.howto li::marker { color: var(--ochre); font-weight: 700; }
+
+/* Take with you: item tiles like the stash, then the gear and condition lines. */
+.setup { display: grid; gap: 6px; }
+.taskcard .setup { margin: 0 12px; }
+.setup-items { display: flex; flex-wrap: wrap; gap: 4px 10px; }
+.setup-item { display: inline-flex; align-items: center; gap: 6px; max-width: 260px; }
+.setup-item .tile { width: 40px; height: 40px; }
+.setup-item > span:last-child { line-height: 1.2; }
+.setup-rows { margin: 0; padding-left: 16px; display: grid; gap: 2px; color: var(--bone); line-height: 1.35; }
+.setup-rows li::marker { color: var(--dust); }
+.setup.compact .setup-item .tile { width: 32px; height: 32px; }
+
+/* Map rail: one loadout for the whole raid, laid out like the stash. */
+.loadout { display: grid; grid-template-columns: repeat(auto-fill, minmax(64px, 1fr)); gap: 6px; margin: 6px 0; }
+.loadout-item { display: grid; justify-items: center; gap: 3px; text-align: center; min-width: 0; }
+.loadout-item .tile { width: 54px; height: 54px; }
+.loadout-name { font-size: var(--s-1); color: var(--dust); line-height: 1.15; max-width: 100%; overflow: hidden; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; }
+#railSetup .warn-list, .now-setup .warn-list { margin: 4px 0 6px; font-size: var(--s0); }
+.now-setup { margin: 6px 0 16px; max-width: 760px; }
+.now-setup .h { margin-top: 0; }
+.now-setup .loadout { grid-template-columns: repeat(auto-fill, minmax(72px, 1fr)); }
+.conds summary { cursor: pointer; color: var(--dust); font-size: var(--s0); padding: 2px 0; }
+.conds summary:hover { color: var(--bone); }
+.conds .setup-rows { font-size: var(--s0); margin-top: 4px; }
+.conds .setup-rows b { color: var(--ochre); font-weight: 600; margin-right: 4px; }
+.poi .warn-list { font-size: var(--s0); }
+
+/* Traps: doing the quest's thing here fails it. */
+svg .rd-trap circle { fill: rgba(207, 91, 62, 0.22); stroke: none; }
+svg .rd-trap path { stroke: var(--rust); stroke-linecap: round; fill: none; }
+
+/* A screenshot ticked an objective off (or can't tell which). Bottom centre, out of the map's way. */
+.spot-toast {
+  position: fixed;
+  left: 50%;
+  bottom: 22px;
+  transform: translateX(-50%);
+  z-index: 60;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 12px;
+  max-width: min(760px, calc(100vw - 24px));
+  padding: 10px 14px;
+  background: #161814;
+  border: 1px solid var(--rule);
+  border-left: 3px solid var(--flare);
+  box-shadow: 0 12px 34px rgba(0, 0, 0, 0.6);
+  font-size: var(--s1);
+}
+.spot-toast[hidden] { display: none; }
+.spot-toast .st-icon { width: 24px; height: 24px; border-radius: 50%; display: grid; place-items: center; background: var(--flare); color: #14200c; font-weight: 700; flex: none; }
+.spot-toast .st-icon.ask { background: var(--ochre); color: #1d1a10; }
+.spot-toast:has(.st-icon.ask) { border-left-color: var(--ochre); }
+.spot-toast .st-text { flex: 1; min-width: 200px; }
+.spot-toast .st-choices { display: flex; flex-wrap: wrap; gap: 6px; flex-basis: 100%; }
+.spot-toast .sub { margin-left: 4px; }
+@media (prefers-reduced-motion: no-preference) {
+  .spot-toast:not([hidden]) { animation: toast-in 0.18s ease-out; }
+  @keyframes toast-in { from { opacity: 0; transform: translate(-50%, 8px); } }
 }

@@ -16,11 +16,11 @@ Options: `--no-browser`, `--port 5099`, `--data <folder>`.
 
 | Section | What it's for |
 |---|---|
-| Now | The best map for your next raid with your objectives there, rewards to collect, quick wins from your stash, quests to start next, items to keep |
-| Map | tarkov.dev's drawn maps with floors. Opens by itself when a raid loads: your position, objective spots, extracts, transits, mines and snipers, locked doors, spawns, raid time left. Tick quests to get a route with numbered stops ending at an extract |
+| Now | The best map for your next raid with your objectives there and what to take (items, keys, what fails a quest), rewards to collect, quick wins from your stash, quests to start next, items to keep |
+| Map | tarkov.dev's drawn maps with floors. Opens by itself when a raid loads: your position, objective spots, extracts, transits, mines and snipers, locked doors, spawns, raid time left. Click quest cards to get a route with numbered stops ending at an extract you can use from your spawn. Hover a spot for what to do there and the wiki's photo of that spot; click it to see the photos big. Red ✕ marks places where doing the quest's thing fails it |
 | Stash | What's in your stash, which quests you can hand in, which Hideout upgrades you can build, what's safe to sell. Lock items so they're never suggested for selling or hand-ins |
 | Hideout | Every station: set its level, see what the next level needs, what you already have, and which ones you can build now |
-| Quests | Every quest with its status; open one for objectives and counters |
+| Quests | Every quest with its status; open one for objectives and counters. Correction buttons show on hover |
 | Story | Pick your ending, mark chapters and decisions, see what each choice loses you. Quest choices (finishing one fails another) with Kappa / Lightkeeper warnings |
 | Profile | Level, faction, trader levels, activity log, raids, options |
 
@@ -30,12 +30,14 @@ Options: `--no-browser`, `--port 5099`, `--data <folder>`.
 |---|---|
 | Game logs (`C:\Battlestate Games\Escape from Tarkov\Logs`) | Quests you accept, hand in or fail; reward items waiting in trader messages; PvP / PvE / Seasonal; raid loading, start, end and map; flea sales |
 | Quests you've accepted | A minimum for your level and trader levels (a level-22 quest means you're at least 22) |
-| Tarkov's screenshot key in a raid (set in game: Settings, Controls, Screenshot; RaidDesk reads which key from `Control.ini`) | Your position and facing on the map, from the file name |
+| Tarkov's screenshot key in a raid (set in game: Settings, Controls, Screenshot; RaidDesk reads which key from `Control.ini`) | Your position and facing on the map, from the file name. Taken standing on an objective's spot, it also ticks that objective (see "Screenshot on the spot") |
 | Screenshot key in menus | A stash scan: open your stash or character screen and press it; scroll and press again. Shots within 5 minutes add up to one scan. Later shots only update the spots they show (see below) |
 | Screenshot key on the character screen's Tasks tab | Which quests are running (each row's name and "active!"), story chapters from the Story tab, each quest's Progress bar as a percent, and for the quest that's open its objective counts like "0/3" and which objectives are ticked |
 | Arena's logs (`C:\Battlestate Games\Escape from Tarkov Arena\Logs`, the `lifecycle` file only, read-only) | Each Arena match: map, mode, start, end, deaths, and whether you left early. Wins and kills aren't in Arena's logs |
 | json.tarkov.dev | Quests, traders, Hideout, items, prices and maps, refreshed every 30 minutes |
 | tarkov.dev map pictures (github + assets.tarkov.dev) | The drawn maps and their floors, downloaded once and kept in `data\cache\mapart` |
+| Escape from Tarkov Wiki (escapefromtarkov.fandom.com) | A quest's trader dialogue and guide photos, fetched the first time you hover that quest and kept for a week in `data\cache\wiki` |
+| SPT's copy of the game's location data (raw.githubusercontent.com/sp-tarkov) | Which spawn side can use which extract, per map, kept for a week in `data\cache\spt` |
 
 ## What's manual
 
@@ -54,10 +56,77 @@ Options: `--no-browser`, `--port 5099`, `--data <folder>`.
 
 ## Raid plan
 
-On the Now page, each quest in the briefing has a checkbox; on the Map page the same ticks are in the "Raid plan"
-list. Both are one plan per map, kept in the browser (`localStorage` `rd.route`). Running quests are in it until you
-untick them; quests you haven't started only when you tick them. Unticked quests stay listed and on the map, greyed
-out and drawn underneath; the route only goes through ticked ones.
+On the Now page, each quest in the briefing has a checkbox; on the Map page the same picks are the cards under
+"Quests for this raid" (click one to add or drop it). Both are one plan per map, kept in the browser (`localStorage`
+`rd.route`). Running quests are in it until you drop them; quests you haven't started only when you add them. Dropped
+quests stay listed and on the map, greyed out and drawn underneath; the route only goes through picked ones.
+The route is listed below the cards, so picking never moves them. Click a route step to centre the map on it.
+
+## Quest cards and spot photos
+
+- Hover a quest name (Now, Quests, Map cards and route steps) for a card laid out like the game's Tasks tab:
+  picture, the trader's words, starting gear, objectives with progress, keys, and rewards.
+- Hovering a quest card or a route step lights up its spots on the map and dims the rest.
+- Hover a spot on the map for a panel: which stop of the route it is, how far from you, what to do there, what to
+  bring or pick up, keys for the map, and the wiki guide's photo of the spot with its caption.
+- Click a spot (or the "Next" box's photo) to see that spot's photos big: arrows or ← → to page through, Esc or a
+  click outside to close, and "All N quest photos" for the rest of the quest's.
+- In a raid, the "Next" box on the map also shows the next stop's photo.
+- Photos are matched to objectives from their captions: numbered ones ("Camera 2: ...") to "the second camera", the
+  guide's section for the objective's map, shared words, or the whole guide when the quest has one place to go.
+- Each spot of an objective then gets its own photos: captions naming a place ("Warehouse 17", "the boiler
+  building") are tied to where that place is on the map (map labels, extracts, locked doors by key name, switches),
+  and spots get the photos of the place they're nearest to (within 75 m). In a building with several floors,
+  captions saying "second floor" go to the spot at that height. A caption naming a place carries on to the
+  pictures after it in the same section.
+- When no photo is labelled for a spot the panel says so and shows the quest's photos instead. A quest item that can
+  be at one of several places in one room (numbered "1: ... 2: ...") shows all of them in order on every spot,
+  since nothing says which number is which spot.
+
+## Hand-checked quest notes
+
+Every quest you haven't finished was read against its wiki page. `RaidDesk\GameData\quest-notes.json` holds the result
+per quest id:
+
+- `howTo`: a few short steps, shown on the quest card as "How to do it".
+- `warnings`: what tarkov.dev's data doesn't say ("only Reserve counts", "PMC kills outside the marked areas don't
+  count"). Ones that say "fail" are shown up front; the rest are "tips from the wiki", one click away.
+- `hide`: objectives (`"objectiveId"`) or one map's spots (`"objectiveId@Customs"`) the map should never send you to.
+- `photos`: which wiki photos show each spot (`"objectiveId:spot"`, or `"objectiveId:spot@Map"` for one map's spot
+  number), as `"#n"` (nth photo, from 0) or a piece of the caption. `[]` means none of them shows it.
+
+Edit it by hand and restart. The game data's own fail rules are shown too, e.g. Hot Wheels: its hidden helper
+objective put spots on the Customs trucks where marking fails the quest. Those spots are dropped, and the Customs
+trucks are drawn as red ✕ "don't do it here" marks instead.
+
+"Take with you" (Now page, Map rail and each quest card) lists what the ticked quests need for that map: items to
+plant, mark or use (one tile per item, counts added up), keys, gear to wear or not wear, weapon, time of day,
+distance, body part, and what fails each quest. `GET /api/setup?tasks=a,b&map=` returns it.
+
+## Screenshot on the spot
+
+A screenshot in a raid taken standing on an objective's spot (within 3 m across and 2.5 m up or down) ticks that
+objective: visit, mark, plant, find-a-quest-item and use-item objectives of quests you're running. Being near isn't
+enough, so one screenshot never clears everything around you. An objective with several spots counts each spot once.
+When two quests' spots are about as close, a box asks which one you did. Otherwise a box says what was ticked, with
+Undo. Only quests you're running count; hidden objectives never do.
+
+## Spawn side and extracts
+
+On most maps the extracts you can use depend on where you spawned. RaidDesk takes your first screenshot in a raid
+(within 15 minutes of loading) as your spawn, finds which spawn zone it's in from the 5 nearest PMC spawn points,
+and then:
+
+- draws the extracts open to you bigger with a light ring, and greys out the ones for the other side;
+- lists the extracts in the Map rail open ones first, then "not sure", then "not from your spawn";
+- ends the route at the nearest open extract; if you picked one you can't use, it says so and picks another;
+- shows a "Spawn" marker and, in the Next box, your side and how many extracts are open.
+
+So press the screenshot key once right after you spawn. Out of a raid, "Set start on map" does the same for planning.
+The spawn-zone data is SPT's copy of the game's location files (github.com/sp-tarkov), which can lag the live patch:
+extracts it doesn't list show as "not sure", never as closed. `GET /api/map/{id}/sides` returns it.
+- Wiki text and photos are the Escape from Tarkov Wiki's (Fandom), CC BY-SA. `GET /api/wiki/task/{id}` returns them;
+  `GET /api/tasks/{id}/card` returns the card's data.
 
 ## Arena
 
@@ -121,8 +190,9 @@ Windows PowerShell; nothing is installed) and matches them to tarkov.dev's item 
 
 - Reads log files (read-only, shared so the game is never blocked) and your screenshots. Never moves, changes or deletes them.
 - Never touches the game process: no memory reading, no input, no hooks, no overlay, no admin rights.
-- Network: public game data from json.tarkov.dev, item and map pictures from assets.tarkov.dev, and tarkov.dev's map
-  list from raw.githubusercontent.com. No account, nothing about you is sent.
+- Network: public game data from json.tarkov.dev, item and map pictures from assets.tarkov.dev, tarkov.dev's map
+  list and SPT's spawn and extract data (sp-tarkov) from raw.githubusercontent.com, and quest pages and photos from the wiki (escapefromtarkov.fandom.com,
+  static.wikia.nocookie.net; only that image host is ever fetched). No account, nothing about you is sent.
 - The text reader runs `powershell.exe -ExecutionPolicy Bypass -File Tools\ocr.ps1` for that one script only.
 - The page is served on 127.0.0.1 only, so nothing outside this PC can reach it.
 
@@ -167,9 +237,14 @@ RaidDesk\
   Planning\Choices.cs        quests that fail each other, and what each side opens or closes
   Planning\Story.cs          storyline chapters, endings and items from GameData\story.json
   GameData\MapArtService.cs  tarkov.dev map pictures and floors (download, cache, floor cut-outs)
+  GameData\WikiService.cs    wiki quest pages: dialogue, guide photos, which photo shows which objective and spot
+  GameData\SpawnSides.cs     spawn zones and which extracts each can use (SPT's location data)
   GameData\story.json        storyline data, hand-written from the wiki; edit it after a story patch
-  wwwroot\                   the page (plain HTML/CSS/JS, no build step)
-RaidDesk.Tests\              unit tests for logs, rewards, stash matching and planning
+  GameData\quest-notes.json  hand-checked how-to, warnings, hidden spots and photo picks per quest (see above)
+  Planning\QuestGuide.cs     what to take for a quest, its conditions, and what fails it, in plain words
+  Planning\SpotCheck.cs      which objective a screenshot taken on its spot ticks
+  wwwroot\                   the page (plain HTML/CSS/JS, no build step); taskcard.js is the hover quest card
+RaidDesk.Tests\              unit tests for logs, rewards, stash matching, planning, quest notes and spot ticks
 ```
 
 Parts of the log handling follow TarkovMonitor and TarkovTracker (GPL-3.0), so treat this as GPL-3.0.

@@ -92,7 +92,7 @@ public sealed class GameDataService : BackgroundService
     private void Publish(GameDataSnapshot snapshot, string status)
     {
         var firstForMode = _current?.Mode != snapshot.Mode;
-        _current = snapshot;
+        _current = snapshot = QuestNotes.Apply(snapshot);
         Status = status;
         if (firstForMode)
         {

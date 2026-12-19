@@ -308,7 +308,7 @@ async function renderNow() {
       const list = objectivesOn(t, g.mapIds);
       const on = isPicked(pick, t.id, 'active');
       return `<div class="order ${on ? '' : 'off'}">
-        <label class="q"><input type="checkbox" data-plan="${esc(t.id)}" data-status="active" ${on ? 'checked' : ''}> ${esc(t.name)}${pctTag(t)}</label><span class="t">${esc(t.trader)}</span>
+        <label class="q"><input type="checkbox" data-plan="${esc(t.id)}" data-status="active" ${on ? 'checked' : ''}> <span data-card="${esc(t.id)}">${esc(t.name)}</span>${pctTag(t)}</label><span class="t">${esc(t.trader)}</span>
         <ul>${list.map(objectiveItem).join('')}</ul>
       </div>`;
     }).join('');
@@ -321,16 +321,18 @@ async function renderNow() {
       <div class="alt-maps" role="group" aria-label="Other maps">
         ${groups.slice(0, 7).map((x) => `<button type="button" data-group="${esc(x.key)}" aria-pressed="${x === g}">${esc(x.mapName)}<span>${x.active.length + x.available.length}</span></button>`).join('')}
       </div>
+      <div class="brief-actions"><button class="btn primary" type="button" id="openMap" data-map="${esc(g.mapIds[0])}">Open ${esc(g.mapName)} map</button>
+        <span class="note">It opens by itself when a raid loads.</span></div>
       <p class="plan-count sub" id="planCount">${planCountText(planned)}</p>
+      <section class="now-setup" id="nowSetup" hidden></section>
       <div class="orders">${orders || '<p class="note" style="padding:10px 0">None of your active quests need this map. These are quests you can start for it:</p>'}</div>
       ${startable.length ? `<div class="startable"><p class="sub">Can start for ${esc(g.mapName)}</p>
         <ul class="next-list">${startable.map((t) => {
           const on = isPicked(pick, t.id, 'available');
           return `<li class="${on ? '' : 'off'}"><label><input type="checkbox" data-plan="${esc(t.id)}" data-status="available" ${on ? 'checked' : ''}>
-            <span class="names">${esc(t.name)}</span> <span class="sub">${esc(t.trader)}${t.minLevel > 1 ? `, level ${t.minLevel}` : ''}</span></label></li>`;
+            <span class="names" data-card="${esc(t.id)}">${esc(t.name)}</span> <span class="sub">${esc(t.trader)}${t.minLevel > 1 ? `, level ${t.minLevel}` : ''}</span></label></li>`;
         }).join('')}</ul></div>` : ''}
-      <div class="brief-actions"><button class="btn primary" type="button" id="openMap" data-map="${esc(g.mapIds[0])}">Open ${esc(g.mapName)} map</button>
-        <span class="note">It opens by itself when a raid loads.</span></div>`;
+`;
   }
 
   const tally = `<p class="tally"><b>${s.active}</b> active, <b>${s.available}</b> you can start, <b>${s.completed}</b> done${s.inferred ? ` (${s.inferred} worked out from later quests)` : ''}, Kappa <b>${s.kappaDone}</b> of ${s.kappaTotal}.</p>`;
@@ -365,7 +367,7 @@ async function renderNow() {
 
   const next = plan.available.slice(0, 6);
   const nextBlock = next.length ? `<section><h2 class="h">Start next</h2><ul class="next-list">
-    ${next.map((t) => `<li>${esc(t.name)} <span class="sub">${esc(t.trader)}</span>${t.why.length ? `<div class="why">${esc(t.why.join(', '))}</div>` : ''}</li>`).join('')}
+    ${next.map((t) => `<li><span data-card="${esc(t.id)}">${esc(t.name)}</span> <span class="sub">${esc(t.trader)}</span>${t.why.length ? `<div class="why">${esc(t.why.join(', '))}</div>` : ''}</li>`).join('')}
     </ul></section>` : '';
 
   // Arena: on top while it's open, in the side column if you played today.
@@ -386,9 +388,28 @@ async function renderNow() {
       saveRoute();
       c.closest('.order, li')?.classList.toggle('off', !c.checked);
       $('#planCount').textContent = planCountText($$('input[data-plan]:checked', main).length);
+      drawNowSetup(g);
     });
   }
   $('#openMap')?.addEventListener('click', (e) => { mapId = e.currentTarget.dataset.map; go('map'); });
+  if (g) drawNowSetup(g);
+}
+
+// What to bring for the ticked quests on the briefing's map (the same list as the Map page's rail).
+let nowSetupKey = null;
+async function drawNowSetup(g) {
+  const ids = [...new Set($$('input[data-plan]:checked', main).map((c) => c.dataset.plan))].sort();
+  const key = `${g.mapIds[0]}|${ids.join(',')}`;
+  nowSetupKey = key;
+  let s = null;
+  if (ids.length) {
+    try { s = await api.get(`/api/setup?map=${encodeURIComponent(g.mapIds[0])}&tasks=${ids.map(encodeURIComponent).join(',')}`); } catch { s = null; }
+  }
+  const box = $('#nowSetup');
+  if (nowSetupKey !== key || !box) return;
+  const html = loadoutHtml(s);
+  box.hidden = !html;
+  box.innerHTML = html;
 }
 
 // ---------- Map list (the Map page itself is in map.js) ----------
@@ -641,7 +662,9 @@ function sweepNote() {
 
 function questRow(t) {
   const mapList = [...new Set(t.mapIds.map((id) => mapNames[id]).filter(Boolean))];
-  const meta = [t.trader, t.minLevel > 1 ? `level ${t.minLevel}` : '', mapList.join(', ')].filter(Boolean).join(', ');
+  // Long map lists ("any location" kill quests) say how many; the full list is in the hover card.
+  const where = mapList.length > 3 ? `${mapList.slice(0, 2).join(', ')} +${mapList.length - 2} maps` : mapList.join(', ');
+  const meta = [t.trader, t.minLevel > 1 ? `level ${t.minLevel}` : '', where].filter(Boolean).join(', ');
   const inferred = t.source === 'inferred';
   const label = STATE_LABEL[t.status] + (inferred || t.source === 'sweep' ? '*' : '');
   const why = inferred ? 'Worked out: a later quest you have needs this one done.'
@@ -651,7 +674,7 @@ function questRow(t) {
   return `<div class="qrow ${openQuests.has(t.id) ? 'open' : ''}" data-id="${esc(t.id)}">
     <div class="head" role="button" tabindex="0" aria-expanded="${openQuests.has(t.id)}">
       <span class="state ${t.status}" title="${why}">${label}</span>
-      <span style="min-width:0">${t.kappa ? '<span class="tag quest">Kappa</span> ' : ''}<span class="name">${esc(t.name)}</span>${pctTag(t)}<span class="meta">${esc(meta)}</span></span>
+      <span style="min-width:0">${t.kappa ? '<span class="tag quest">Kappa</span> ' : ''}<span class="name" data-card="${esc(t.id)}">${esc(t.name)}</span>${pctTag(t)}<span class="meta">${esc(meta)}</span></span>
       <span class="acts">
         ${t.status !== 'active' ? '<button class="btn small quiet" type="button" data-set="active">Started</button>' : ''}
         ${t.status !== 'completed' ? '<button class="btn small quiet" type="button" data-set="completed">Done</button>' : ''}
@@ -787,8 +810,8 @@ function connect() {
   es.addEventListener('state', async () => { await refreshState(); scheduleRender(['profile', 'stash']); });
   es.addEventListener('raid', async () => { await refreshState(); scheduleRender(['map', 'now']); });
   es.addEventListener('arena', async () => { await refreshState(); scheduleRender(['now']); });
-  es.addEventListener('position', async () => { await refreshState(); onPosition(); });
-  es.addEventListener('progress', async () => { await refreshState(); scheduleRender(['now', 'stash', 'hideout', 'quests', 'story', 'profile', 'map']); });
+  es.addEventListener('position', async () => { await refreshState(); spotToast(); onPosition(); });
+  es.addEventListener('progress', async () => { forgetCards(); await refreshState(); scheduleRender(['now', 'stash', 'hideout', 'quests', 'story', 'profile', 'map']); });
   es.addEventListener('stash', async () => { await refreshState(); scheduleRender(['now', 'stash', 'hideout', 'story']); });
   es.addEventListener('data', async () => { await loadMaps(); await refreshState(); scheduleRender(); });
   es.onerror = () => {

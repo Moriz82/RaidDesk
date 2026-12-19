@@ -60,14 +60,33 @@ async function loadArt(id) {
   }
 }
 
+// Spawn zones ("sides") and the extracts each can use, from the game's location data (null = not known).
+let mapSides = null;
+let sidesFor = null;
+
+async function loadSides(id) {
+  try {
+    const r = await fetch(`/api/map/${encodeURIComponent(id)}/sides`);
+    return r.status === 200 ? await r.json() : null;
+  } catch {
+    return null;
+  }
+}
+
 async function renderMap() {
   if (!maps.length) await loadMaps();
   const playable = maps.filter((m) => m.playable);
   mapId = mapId ?? state.raid.mapId ?? playable[0]?.id;
   if (!mapId) { main.innerHTML = '<p class="empty">Map data is still loading.</p>'; return; }
-  const [m, art] = await Promise.all([api.get(`/api/map/${mapId}`), mapArt && camFor === mapId ? Promise.resolve(mapArt) : loadArt(mapId)]);
+  const [m, art, sides] = await Promise.all([
+    api.get(`/api/map/${mapId}`),
+    mapArt && camFor === mapId ? Promise.resolve(mapArt) : loadArt(mapId),
+    mapSides && sidesFor === mapId ? Promise.resolve(mapSides) : loadSides(mapId),
+  ]);
   mapData = m;
   mapArt = art;
+  mapSides = sides;
+  sidesFor = m.id;
   if (camFor !== m.id) { cam = null; camFor = m.id; routeStart = null; floorPick = 'auto'; }
   setProjection();
 
@@ -92,6 +111,7 @@ async function renderMap() {
         <button class="btn ${follow ? 'on' : ''}" type="button" id="zfollow" aria-pressed="${follow}" title="Keep your marker in the middle">Follow me</button>
       </div>
       <div class="nextstep" id="nextStep" hidden></div>
+      <div class="poi" id="poi" hidden></div>
       <svg id="mapsvg" role="img" aria-label="${esc(m.name)} map"><g id="art"></g><g id="floorArt"></g><g id="overlay"></g></svg>
       <div class="maplegend">
         <span><i style="background:var(--flare);border-radius:50%"></i>Extract</span>
@@ -111,7 +131,12 @@ async function renderMap() {
   $('#zout').addEventListener('click', () => zoomBy(1 / 0.7));
   $('#zfit').addEventListener('click', () => { follow = false; syncFollow(); fitAll(); });
   $('#zfollow').addEventListener('click', () => { follow = !follow; syncFollow(); if (follow) centreOnYou(); });
+  poiHover = null;
+  railFocus = null;
   wirePanZoom();
+  wireRail();
+  // Photos change the panel's height once they load.
+  $('#poi').addEventListener('load', placePoi, true);
   drawArt();
   if (!cam) fitAll(); else applyCam();
   drawMap();
@@ -324,12 +349,31 @@ function wirePanZoom() {
     const [x, y] = toMap(e);
     zoomBy(e.deltaY > 0 ? 1.2 : 1 / 1.2, x, y);
   }, { passive: false });
+  // Hovering a quest spot opens its panel; it follows the pointer and closes when you drag. Clicking one shows its photos big.
+  const spotOf = (el) => el?.closest?.('[data-o]') ?? null;
+  const keyOf = (n) => `${n.dataset.o}:${n.dataset.s ?? 0}`;
+  svg.addEventListener('pointerover', (e) => {
+    if (drag) return;
+    const n = spotOf(e.target);
+    if (!n) return;
+    poiAt = [e.clientX, e.clientY];
+    if (poiHover?.key !== keyOf(n)) showPoi(n.dataset.o, n.dataset.t, Number(n.dataset.s ?? 0));
+  });
+  svg.addEventListener('pointerout', (e) => {
+    const n = spotOf(e.target);
+    if (!n) return;
+    const to = spotOf(e.relatedTarget);
+    if (to && keyOf(to) === keyOf(n)) return;
+    hidePoi();
+  });
   svg.addEventListener('pointerdown', (e) => {
+    hidePoi();
     if (e.button !== 0) return;
-    drag = { sx: e.clientX, sy: e.clientY, cam: { ...cam }, moved: false };
-    svg.setPointerCapture(e.pointerId);
+    drag = { sx: e.clientX, sy: e.clientY, cam: { ...cam }, moved: false, spot: spotOf(e.target) };
+    try { svg.setPointerCapture(e.pointerId); } catch { /* a pointer the browser no longer tracks */ }
   });
   svg.addEventListener('pointermove', (e) => {
+    if (poiHover && !drag) { poiAt = [e.clientX, e.clientY]; placePoi(); }
     if (!drag) return;
     const dx = e.clientX - drag.sx, dy = e.clientY - drag.sy;
     if (Math.abs(dx) + Math.abs(dy) > 4) drag.moved = true;
@@ -341,8 +385,10 @@ function wirePanZoom() {
   });
   svg.addEventListener('pointerup', (e) => {
     const wasDrag = drag?.moved;
+    const spot = drag?.spot;
     drag = null;
     if (wasDrag) { scheduleOverlay(); return; }
+    if (spot && !pickingStart) { spotPhotos(spot.dataset.o, spot.dataset.t, Number(spot.dataset.s ?? 0)); return; }
     if (pickingStart) {
       const [x, y] = toMap(e);
       routeStart = U(x, y);
@@ -367,8 +413,8 @@ function routePick() {
 function mapQuests() {
   const seen = new Map();
   for (const o of mapData.objectives) {
-    if (!seen.has(o.taskId)) seen.set(o.taskId, { id: o.taskId, name: o.task, trader: o.trader, status: o.status, percent: o.percent, spots: 0 });
-    seen.get(o.taskId).spots++;
+    if (!seen.has(o.taskId)) seen.set(o.taskId, { id: o.taskId, name: o.task, trader: o.trader, status: o.status, percent: o.percent, image: o.image, objectives: new Set() });
+    seen.get(o.taskId).objectives.add(o.objectiveId);
   }
   return [...seen.values()].sort((a, b) => (a.status === b.status ? a.name.localeCompare(b.name) : a.status === 'active' ? -1 : 1));
 }
@@ -383,6 +429,48 @@ function pmcExtracts() {
   return mine.length ? mine : mapData.extracts;
 }
 
+// ---------- spawn side: which extracts you can use depends on where you spawned (on most maps) ----------
+
+/** Where you spawned: your first screenshot this raid, else the start you set on the map. */
+function spawnPoint() {
+  const s = state.spawn, raid = state.raid;
+  if (s && s.mapId === mapData.id && raid.mapId === mapData.id && RAIDING.includes(raid.phase)) {
+    const start = raid.startedAt ?? raid.loadingAt;
+    const mins = start ? Math.max(0, Math.round((new Date(s.at) - new Date(start)) / 60000)) : null;
+    return { x: s.x, z: s.z, from: 'screenshot', mins };
+  }
+  if (routeStart) return { x: routeStart.x, z: routeStart.z, from: 'start' };
+  return null;
+}
+
+/** Your spawn zone: the zone most of the 5 nearest PMC spawns belong to. Null when not known, or the map has one zone. */
+function spawnZone() {
+  if (!mapSides || mapSides.zones.length < 2) return null;
+  const p = spawnPoint();
+  if (!p) return null;
+  const near = mapSides.spawns.map((s) => ({ s, d: Math.hypot(s.x - p.x, s.z - p.z) })).sort((a, b) => a.d - b.d).slice(0, 5);
+  if (!near.length || near[0].d > 250) return null;
+  const votes = new Map();
+  for (const { s, d } of near) votes.set(s.zone, (votes.get(s.zone) ?? 0) + 1 / (10 + d));
+  return { ...p, zone: [...votes].sort((a, b) => b[1] - a[1])[0][0] };
+}
+
+/** The spawn zones that can use an extract, or null when the game data doesn't list it. */
+const extractZones = (e) => mapSides?.extracts.find((x) => x.name === e.name)?.zones ?? null;
+
+/** true: open from your spawn. false: not from your spawn. null: not known. */
+function extractOpen(e, zone = spawnZone()) {
+  if (!zone || e.kind === 'scav') return null;
+  const zs = extractZones(e);
+  return zs ? zs.includes(zone.zone) : null;
+}
+
+/** Extracts the route may end at: the ones open from your spawn (or not known), else all of yours. */
+function routeExtracts(zone = spawnZone()) {
+  const open = pmcExtracts().filter((e) => extractOpen(e, zone) !== false);
+  return open.length ? open : pmcExtracts();
+}
+
 /** Orders the stops: nearest-first from the start, then untangled (2-opt), finishing at the extract. */
 function planRoute() {
   const chosen = selectedTasks();
@@ -395,12 +483,17 @@ function planRoute() {
   const pos = state.position && state.position.mapId === mapData.id ? { x: state.position.x, z: state.position.z } : null;
   const start = routeStart ?? pos;
   const pick = routePick();
-  const fixedExit = pick.extract ? mapData.extracts.find((e) => e.name === pick.extract) : null;
+  const zone = spawnZone();
+  // The extract you chose, unless it isn't open from where you spawned: then the nearest open one.
+  const chosenExit = pick.extract ? mapData.extracts.find((e) => e.name === pick.extract) : null;
+  const closedPick = chosenExit && extractOpen(chosenExit, zone) === false ? chosenExit : null;
+  const fixedExit = closedPick ? null : chosenExit;
+  const nearest = (p) => nearestExtract(p, zone);
 
   let left = [...groups.values()];
   if (!left.length) {
-    const exit = fixedExit ?? (start ? nearestExtract(start) : null);
-    return { start, stops: [], exit, length: start && exit ? dist(start, { x: exit.position.x, z: exit.position.z }) : 0 };
+    const exit = fixedExit ?? (start ? nearest(start) : null);
+    return { start, stops: [], exit, closedPick, zone, length: start && exit ? dist(start, { x: exit.position.x, z: exit.position.z }) : 0 };
   }
 
   const build = (from) => {
@@ -437,16 +530,16 @@ function planRoute() {
     }
   }
 
-  const exitFor = (list) => fixedExit ?? nearestExtract(list[list.length - 1]);
+  const exitFor = (list) => fixedExit ?? nearest(list[list.length - 1]);
   let exit = exitFor(stops);
   stops = untangle(start, stops, exit ? { x: exit.position.x, z: exit.position.z } : null);
   exit = exitFor(stops);
-  return { start, stops, exit, length: pathLength(start, stops, exit ? { x: exit.position.x, z: exit.position.z } : null) };
+  return { start, stops, exit, closedPick, zone, length: pathLength(start, stops, exit ? { x: exit.position.x, z: exit.position.z } : null) };
 }
 
-function nearestExtract(p) {
+function nearestExtract(p, zone = spawnZone()) {
   let best = null;
-  for (const e of pmcExtracts()) {
+  for (const e of routeExtracts(zone)) {
     const d = dist(p, { x: e.position.x, z: e.position.z });
     if (!best || d < best.d) best = { d, e };
   }
@@ -566,6 +659,7 @@ function drawOverlay() {
   }
 
   const route = mapLayers.route ? planRoute() : null;
+  lastRoute = route;
   const routeIds = new Set(route?.stops.map((s) => s.objectiveId) ?? []);
   const chosen = selectedTasks();
   const objectiveShown = (o) => (o.status === 'active' ? mapLayers.quests : mapLayers.startable) || chosen.has(o.taskId) || routeIds.has(o.objectiveId);
@@ -574,24 +668,44 @@ function drawOverlay() {
   const shown = m.objectives.filter(objectiveShown).sort((a, b) => chosen.has(a.taskId) - chosen.has(b.taskId));
   for (const o of shown) {
     const off = !chosen.has(o.taskId);
-    const tip = `<title>${esc(o.task)}: ${esc(o.text)}${off ? ' (not in your raid plan)' : ''}</title>`;
+    // No <title> tooltip: hovering opens the spot's panel (what to do here, with the wiki's photo).
+    const tag = `data-o="${esc(o.objectiveId)}" data-t="${esc(o.taskId)}" data-s="${o.spot ?? 0}"`;
     const cls = `${o.status === 'active' ? '' : 'startable'}${off ? ' off' : ''}`;
     if (o.outline && o.outline.length > 2) {
       const pts = o.outline.map((p) => P(p.x, p.z).map((n) => n.toFixed(2)).join(',')).join(' ');
-      parts.push(`<polygon class="rd-zone ${cls}" stroke-width="${u * 1.5}" points="${pts}">${tip}</polygon>`);
+      parts.push(`<polygon class="rd-zone ${cls}" ${tag} stroke-width="${u * 1.5}" points="${pts}"></polygon>`);
     }
     const [x, y] = P(o.position.x, o.position.z);
-    parts.push(`<rect class="rd-obj ${cls}" x="${x - r * 0.75}" y="${y - r * 0.75}" width="${r * 1.5}" height="${r * 1.5}" transform="rotate(45 ${x} ${y})">${tip}</rect>`);
+    // A wider invisible ring makes the small diamond easy to hover.
+    parts.push(`<circle class="rd-hit" ${tag} cx="${x}" cy="${y}" r="${r * 2.2}"></circle>`);
+    parts.push(`<rect class="rd-obj ${cls}" ${tag} x="${x - r * 0.75}" y="${y - r * 0.75}" width="${r * 1.5}" height="${r * 1.5}" transform="rotate(45 ${x} ${y})"></rect>`);
     const key = `${o.task}|${Math.round(x / (r * 6))}|${Math.round(y / (r * 6))}`;
-    if (!labelled.has(key) && !routeIds.has(o.objectiveId)) { labelled.add(key); parts.push(label(x, y, o.task, off ? 'quest off' : 'quest', font * 0.85)); }
+    if (!labelled.has(key) && !routeIds.has(o.objectiveId)) {
+      labelled.add(key);
+      parts.push(label(x, y, o.task, off ? 'quest off' : 'quest', font * 0.85).replace('<text ', `<text ${tag} `));
+    }
   }
 
+  // Places where doing the thing fails a quest (Hot Wheels: marking wheels on Customs). Red crosses, never route stops.
+  if (mapLayers.quests) {
+    const s = r * 0.9;
+    for (const t of m.traps ?? []) {
+      const [x, y] = P(t.position.x, t.position.z);
+      parts.push(`<g class="rd-trap"><title>${esc(`${t.task}: ${t.text}`)}</title><circle cx="${x}" cy="${y}" r="${s * 1.5}"/><path d="M${x - s} ${y - s}L${x + s} ${y + s}M${x + s} ${y - s}L${x - s} ${y + s}" stroke-width="${u * 2.2}"/></g>`);
+    }
+  }
+
+  // Extracts open from your spawn are drawn bigger; the ones you can't use from there are greyed out.
+  const zone = route ? route.zone : spawnZone();
   for (const e of m.extracts) {
     if (e.kind === 'scav' ? !mapLayers.scav : !mapLayers.extracts) continue;
     const [x, y] = P(e.position.x, e.position.z);
     const isExit = route?.exit && route.exit.name === e.name;
-    parts.push(`<circle class="rd-ex ${e.kind} ${isExit ? 'chosen' : ''}" cx="${x}" cy="${y}" r="${r * (isExit ? 1.6 : 1.1)}" stroke-width="${u * 2}"/>`);
-    parts.push(label(x, y, e.name, isExit ? 'exit chosen' : 'exit'));
+    const open = extractOpen(e, zone);
+    const side = open === true ? 'open' : open === false ? 'closed' : '';
+    const size = isExit ? 1.6 : open === true ? 1.35 : open === false ? 0.85 : 1.1;
+    parts.push(`<circle class="rd-ex ${e.kind} ${side} ${isExit ? 'chosen' : ''}" cx="${x}" cy="${y}" r="${r * size}" stroke-width="${u * 2}"/>`);
+    parts.push(label(x, y, e.name, `exit ${side} ${isExit ? 'chosen' : ''}`.trim()));
   }
   if (mapLayers.transits) {
     for (const t of m.transits) {
@@ -606,7 +720,7 @@ function drawOverlay() {
     if (pts.length > 1) parts.push(`<polyline class="rd-route" points="${pts.map((p) => p.join(',')).join(' ')}" stroke-width="${u * 3}" stroke-dasharray="${u * 9} ${u * 6}"/>`);
     route.stops.forEach((s, i) => {
       const [x, y] = P(s.x, s.z);
-      parts.push(`<circle class="rd-stop" cx="${x}" cy="${y}" r="${r * 1.7}" stroke-width="${u * 2}"><title>${esc(s.task)}: ${esc(s.text)}</title></circle>`);
+      parts.push(`<circle class="rd-stop" data-o="${esc(s.objectiveId)}" data-t="${esc(s.taskId)}" data-s="${s.spot ?? 0}" cx="${x}" cy="${y}" r="${r * 1.7}" stroke-width="${u * 2}"></circle>`);
       parts.push(`<text class="rd-stopn" x="${x}" y="${y + font * 0.36}" font-size="${font}" text-anchor="middle">${i + 1}</text>`);
     });
     if (routeStart) {
@@ -614,6 +728,14 @@ function drawOverlay() {
       parts.push(`<circle class="rd-start" cx="${x}" cy="${y}" r="${r * 1.2}" stroke-width="${u * 2}"/>`);
       parts.push(label(x, y, 'Start', 'quest'));
     }
+  }
+
+  // Where you spawned this raid (your first screenshot).
+  const sp = spawnPoint();
+  if (sp && sp.from === 'screenshot') {
+    const [x, y] = P(sp.x, sp.z);
+    parts.push(`<circle class="rd-myspawn" cx="${x}" cy="${y}" r="${r * 1.3}" stroke-width="${u * 2}"/>`);
+    parts.push(label(x, y, zone ? `Spawn (${zone.zone})` : 'Spawn', 'spawn'));
   }
 
   const pos = state.position;
@@ -628,7 +750,24 @@ function drawOverlay() {
   }
 
   g.innerHTML = parts.join('');
+  markFocus();
   drawNextStep(route);
+}
+
+// ---------- focus: hovering a quest card, a route step or a spot lights up its spots and dims the rest ----------
+
+let lastRoute = null;   // the route drawn last, for the spot panel's "stop 3 of your route"
+let railFocus = null;   // { t: quest id } or { o: objective id } from the rail
+let poiHover = null;    // { o, t, x, y } spot under the pointer on the map
+
+function markFocus() {
+  const g = $('#overlay');
+  if (!g) return;
+  const f = poiHover ?? railFocus;
+  g.classList.toggle('focus', !!f);
+  for (const n of g.querySelectorAll('[data-t]')) {
+    n.classList.toggle('hl', !!f && (f.o ? n.dataset.o === f.o : n.dataset.t === f.t));
+  }
 }
 
 function drawNextStep(route) {
@@ -640,9 +779,275 @@ function drawNextStep(route) {
   if (!target || !RAIDING.includes(state.raid.phase) || state.raid.mapId !== mapData.id) { el.hidden = true; return; }
   const where = pos ? ` <span class="sub">${Math.round(dist(pos, target))} m, ${relativeTurn(pos, target)}</span>` : '';
   el.hidden = false;
-  el.innerHTML = next
+  if (!el.firstElementChild) {
+    el.innerHTML = '<div class="ns-text"></div><button type="button" class="ns-photo" title="Show the photos big" hidden></button>';
+    el.querySelector('.ns-photo').addEventListener('click', (e) => {
+      const b = e.currentTarget;
+      spotPhotos(b.dataset.o, b.dataset.t, Number(b.dataset.s));
+    });
+  }
+  el.firstElementChild.innerHTML = (next
     ? `<span class="k">Next</span> <b>${esc(next.text)}</b>${where}<div class="sub">${esc(next.task)}</div>`
-    : `<span class="k">Extract</span> <b>${esc(target.exitName)}</b>${where}`;
+    : `<span class="k">Extract</span> <b>${esc(target.exitName)}</b>${where}`) + sideNote(route);
+  // The wiki's photo of this spot, swapped only when the next stop changes (this runs on every pan and zoom).
+  const ph = el.querySelector('.ns-photo');
+  const key = next ? `${next.objectiveId}:${next.spot ?? 0}` : '';
+  if (ph.dataset.key === key) return;
+  ph.dataset.key = key;
+  ph.hidden = true;
+  ph.innerHTML = '';
+  if (!next) return;
+  Object.assign(ph.dataset, { o: next.objectiveId, t: next.taskId, s: next.spot ?? 0 });
+  getWiki(next.taskId, mapData.id).then((w) => {
+    const img = photosFor(w, next.objectiveId, next.spot ?? 0)[0];
+    if (!img || ph.dataset.key !== key) return;
+    ph.innerHTML = `<img src="${esc(img.src)}" alt=""><span class="ns-cap">${esc(img.caption)}</span>`;
+    ph.hidden = false;
+  });
+}
+
+/** One line under the next step about your spawn side: which way you came in, or how to find out. */
+function sideNote(route) {
+  if ((mapSides?.zones.length ?? 0) < 2) return '';
+  const zone = route?.zone;
+  if (!zone) return `<div class="ns-side">Press ${shotKey()} once after you spawn to see which extracts you can use.</div>`;
+  const open = pmcExtracts().filter((e) => extractOpen(e, zone) === true).length;
+  return `<div class="ns-side">${zone.from === 'screenshot' ? 'Spawned' : 'Start'}: <b>${esc(zone.zone)}</b> side, ${plural(open, 'extract')} open to you${route.closedPick ? `. ${esc(route.closedPick.name)} isn't one of them` : ''}</div>`;
+}
+
+/** The wiki photos for one spot: its own, else the objective's. */
+function photosFor(w, oid, spot = 0) {
+  if (!w) return [];
+  const idx = w.bySpot?.[`${oid}:${spot}`] ?? w.byObjective?.[oid] ?? [];
+  return idx.map((i) => w.images[i]).filter(Boolean);
+}
+
+const findSpot = (oid, spot = 0) =>
+  mapData?.objectives.find((x) => x.objectiveId === oid && (x.spot ?? 0) === spot) ?? mapData?.objectives.find((x) => x.objectiveId === oid);
+
+// ---------- spot panel: hover a quest spot to see what to do there, with the wiki's photo of it ----------
+
+let poiAt = null; // pointer position, in page pixels
+
+const BRING = { plantItem: 'Bring and place', plantQuestItem: 'Place', mark: 'Bring', useItem: 'Use' };
+
+function poiHtml(o, card, wiki) {
+  const stops = lastRoute?.stops ?? [];
+  const n = stops.findIndex((s) => s.objectiveId === o.objectiveId && (s.spot ?? 0) === (o.spot ?? 0));
+  const alt = n < 0 ? stops.findIndex((s) => s.objectiveId === o.objectiveId) : -1;
+  const pos = state.position && state.position.mapId === mapData.id ? state.position : null;
+  const kicker = [
+    n >= 0 ? `Stop ${n + 1} of ${stops.length}`
+      : alt >= 0 ? `Another spot for stop ${alt + 1}`
+      : selectedTasks().has(o.taskId) ? 'In your raid plan' : 'Not in your raid plan',
+    pos ? `${Math.round(dist(pos, { x: o.position.x, z: o.position.z }))} m from you` : '',
+  ].filter(Boolean).join(' · ');
+  const co = card?.objectives.find((x) => x.id === o.objectiveId);
+  const count = co?.count ?? o.count ?? 1;
+  const done = Math.min(count, co?.done ?? o.done ?? 0);
+  const items = co && BRING[co.type] ? co.items : [];
+  const keys = (card?.keys ?? []).filter((k) => k.mapId === mapData.id).flatMap((k) => k.items);
+
+  let photo;
+  if (wiki === undefined) photo = '<p class="faint">Loading the wiki’s photo…</p>';
+  else if (!wiki || !wiki.images.length) photo = '<p class="faint">The wiki has no photos for this quest.</p>';
+  else {
+    const picks = photosFor(wiki, o.objectiveId, o.spot ?? 0);
+    photo = picks.length
+      ? `<figure class="poi-photo"><img src="${esc(picks[0].src)}" alt=""><figcaption>${esc(picks[0].caption)}</figcaption></figure>
+         ${picks.length > 1 ? `<div class="poi-thumbs">${picks.slice(1, 5).map((p) => `<img src="${esc(p.src)}" alt="${esc(p.caption)}" title="${esc(p.caption)}">`).join('')}</div>` : ''}`
+      : `<p class="faint">No wiki photo is labelled for this spot. The quest’s photos:</p>
+         <div class="poi-thumbs">${wiki.images.slice(0, 4).map((p) => `<img src="${esc(p.src)}" alt="${esc(p.caption)}">`).join('')}</div>`;
+    photo += `<p class="poi-hint">Click the spot to see ${picks.length > 1 ? 'these photos' : 'the photos'} big</p>
+      <p class="poi-credit">Photos and captions: Escape from Tarkov Wiki (Fandom), CC BY-SA</p>`;
+  }
+
+  return `
+    <p class="poi-kicker">${esc(kicker)}</p>
+    <p class="poi-task">${esc(o.task)} <span class="sub">${esc(o.trader)}</span>${o.percent > 0 ? `<span class="pct">${o.percent}%</span>` : ''}</p>
+    ${card ? warnHtml(questWarnings(card, wiki ?? null).slice(0, 2)) : ''}
+    <div class="poi-do ${done >= count ? 'done' : ''}">
+      <span class="k">Do here</span>
+      <b>${esc(o.text)}</b>${count > 1 || done ? ` <span class="sub">${done}/${count}</span>` : ''}${done >= count ? ' <span class="ok-text">done</span>' : ''}
+    </div>
+    ${items.length ? `<div class="poi-line"><span class="k">${BRING[co.type]}</span>${items.slice(0, 4).map((i) => `${tile(i.iconLink, i.bg, '', i.name)}<span>${esc(i.name)}</span>`).join('')}</div>` : ''}
+    ${co?.questItem ? `<div class="poi-line"><span class="k">Pick up</span><span>${esc(co.questItem)}</span></div>` : ''}
+    ${keys.length ? `<div class="poi-line"><span class="k">Keys</span>${keys.slice(0, 3).map((i) => `${tile(i.iconLink, i.bg, '', i.name)}<span>${esc(i.shortName || i.name)}</span>`).join('')}</div>` : ''}
+    ${photo}`;
+}
+
+async function showPoi(oid, tid, spot = 0) {
+  const el = $('#poi');
+  const o = findSpot(oid, spot);
+  if (!el || !o) return;
+  const key = `${oid}:${spot}`;
+  poiHover = { o: oid, t: tid, s: spot, key };
+  markFocus();
+  const wiki = getWiki(tid, mapData.id);
+  const card = getCard(tid).catch(() => null);
+  if (el.dataset.key !== key) { el.dataset.key = key; el.innerHTML = poiHtml(o, null, undefined); }
+  el.hidden = false;
+  placePoi();
+  const [c, w] = await Promise.all([card, wiki]);
+  if (poiHover?.key !== key) return;
+  el.innerHTML = poiHtml(o, c, w);
+  placePoi();
+}
+
+// ---------- lightbox: click a spot to see its wiki photos big ----------
+
+let lightbox = null; // { key, title, sub, own, all, list, i, url } while open
+
+async function spotPhotos(oid, tid, spot = 0) {
+  const o = findSpot(oid, spot);
+  if (!o) return;
+  hidePoi();
+  const key = `${oid}:${spot}`;
+  openLightbox({ key, title: o.task, sub: o.text, own: null, all: [], list: [], i: 0, url: null });
+  const w = await getWiki(tid, mapData.id);
+  if (lightbox?.key !== key) return;
+  const own = photosFor(w, oid, spot);
+  Object.assign(lightbox, { own, all: w?.images ?? [], list: own.length ? own : w?.images ?? [], url: w?.url ?? null });
+  drawLightbox();
+}
+
+function openLightbox(lb) {
+  let el = $('#lightbox');
+  if (!el) {
+    el = document.createElement('div');
+    el.id = 'lightbox';
+    el.className = 'lb';
+    el.setAttribute('role', 'dialog');
+    el.setAttribute('aria-modal', 'true');
+    el.setAttribute('aria-labelledby', 'lbTitle');
+    el.hidden = true;
+    document.body.append(el);
+    el.addEventListener('click', (e) => {
+      if (e.target === el || e.target.closest('.lb-x')) return closeLightbox();
+      const nav = e.target.closest('[data-go]');
+      if (nav) return stepLightbox(Number(nav.dataset.go));
+      const th = e.target.closest('[data-i]');
+      if (th) { lightbox.i = Number(th.dataset.i); return drawLightbox(); }
+      if (e.target.closest('.lb-all')) {
+        const showAll = lightbox.list !== lightbox.all;
+        lightbox.list = showAll ? lightbox.all : lightbox.own;
+        lightbox.i = 0;
+        drawLightbox();
+      }
+    });
+    document.addEventListener('keydown', (e) => {
+      if (!lightbox) return;
+      if (e.key === 'Escape') { e.preventDefault(); closeLightbox(); }
+      else if (e.key === 'ArrowRight') { e.preventDefault(); stepLightbox(1); }
+      else if (e.key === 'ArrowLeft') { e.preventDefault(); stepLightbox(-1); }
+    });
+  }
+  lightbox = { ...lb, back: document.activeElement };
+  el.hidden = false;
+  drawLightbox();
+  el.querySelector('.lb-x')?.focus();
+}
+
+function stepLightbox(d) {
+  const n = lightbox?.list.length ?? 0;
+  if (n < 2) return;
+  lightbox.i = (lightbox.i + d + n) % n;
+  drawLightbox();
+}
+
+function closeLightbox() {
+  const el = $('#lightbox');
+  if (el) { el.hidden = true; el.innerHTML = ''; }
+  const back = lightbox?.back;
+  lightbox = null;
+  if (back?.isConnected) back.focus?.();
+}
+
+function drawLightbox() {
+  const el = $('#lightbox');
+  const lb = lightbox;
+  if (!el || !lb) return;
+  const pic = lb.list[lb.i];
+  const many = lb.list.length > 1;
+  const viewingAll = lb.list === lb.all && lb.own?.length;
+  const body = lb.own === null
+    ? '<p class="lb-empty">Loading the wiki’s photos…</p>'
+    : !pic
+      ? '<p class="lb-empty">The wiki has no photos for this quest.</p>'
+      : `<figure class="lb-fig"><img src="${esc(pic.full ?? pic.src)}" alt="${esc(pic.caption || lb.title)}"><figcaption>${esc(pic.caption)}${pic.group ? ` <span class="faint">· ${esc(pic.group)}</span>` : ''}</figcaption></figure>`;
+  const note = lb.own === null ? '' : !lb.own.length && lb.all.length ? 'No photo is labelled for this spot, so here are all of the quest’s.' : '';
+  el.innerHTML = `
+    <div class="lb-panel">
+      <div class="lb-top">
+        <div class="lb-head"><p class="lb-title" id="lbTitle">${esc(lb.title)}</p><p class="lb-sub">${esc(lb.sub)}</p></div>
+        <button type="button" class="lb-x btn" aria-label="Close (Esc)">✕</button>
+      </div>
+      <div class="lb-stage">
+        ${many ? '<button type="button" class="lb-nav prev" data-go="-1" aria-label="Previous photo">‹</button>' : ''}
+        ${body}
+        ${many ? '<button type="button" class="lb-nav next" data-go="1" aria-label="Next photo">›</button>' : ''}
+      </div>
+      ${many ? `<div class="lb-thumbs">${lb.list.map((p, i) => `<button type="button" data-i="${i}" class="${i === lb.i ? 'on' : ''}" aria-label="Photo ${i + 1}"><img src="${esc(p.src)}" alt=""></button>`).join('')}</div>` : ''}
+      <div class="lb-foot">
+        ${pic ? `<span class="lb-count">${lb.i + 1} / ${lb.list.length}${viewingAll ? ' (all of the quest’s photos)' : ''}</span>` : ''}
+        ${note ? `<span class="sub">${note}</span>` : ''}
+        ${lb.own?.length && lb.all.length > lb.own.length ? `<button type="button" class="btn small quiet lb-all">${viewingAll ? 'Only this spot’s photos' : `All ${lb.all.length} quest photos`}</button>` : ''}
+        <span class="grow"></span>
+        ${lb.url ? `<a class="sub" href="${esc(lb.url)}" target="_blank" rel="noopener noreferrer">Wiki page</a>` : ''}
+        <span class="poi-credit">Escape from Tarkov Wiki (Fandom), CC BY-SA</span>
+      </div>
+    </div>`;
+  el.querySelector('.lb-x').focus({ preventScroll: true });
+}
+
+function hidePoi() {
+  if (!poiHover) return;
+  poiHover = null;
+  const el = $('#poi');
+  if (el) el.hidden = true;
+  markFocus();
+}
+
+// Beside the pointer, inside the map, flipped to the left near the right edge.
+function placePoi() {
+  const el = $('#poi'), wrap = $('#mapwrap');
+  if (!el || el.hidden || !wrap || !poiAt) return;
+  const r = wrap.getBoundingClientRect();
+  const x = poiAt[0] - r.left, y = poiAt[1] - r.top, w = el.offsetWidth, h = el.offsetHeight, gap = 22;
+  let left = x + gap;
+  if (left + w > r.width - 8) left = x - gap - w;
+  left = Math.max(8, Math.min(left, r.width - w - 8));
+  const top = Math.max(8, Math.min(y - h * 0.3, r.height - h - 8));
+  el.style.left = `${Math.round(left)}px`;
+  el.style.top = `${Math.round(top)}px`;
+}
+
+// ---------- rail: quest cards you click in or out of the raid, then the route they make ----------
+
+function qcardHtml(q, on) {
+  const here = q.objectives.size;
+  return `<button type="button" class="qcard ${on ? 'on' : ''}" data-task="${esc(q.id)}" data-status="${esc(q.status)}" data-card="${esc(q.id)}" aria-pressed="${on}">
+    ${q.image ? `<img class="qc-img" src="${esc(q.image)}" alt="" loading="lazy">` : '<span class="qc-img"></span>'}
+    <span class="qc-body">
+      <span class="qc-name">${esc(q.name)}${q.percent > 0 ? `<span class="pct">${q.percent}%</span>` : ''}</span>
+      <span class="qc-meta">${esc(q.trader)} · ${plural(here, 'objective')} here${q.status === 'active' ? '' : ' · not started'}</span>
+    </span>
+    <span class="qc-check" aria-hidden="true"></span>
+  </button>`;
+}
+
+function setCard(c, yes) {
+  setPicked(routePick(), c.dataset.task, c.dataset.status, yes);
+  c.classList.toggle('on', yes);
+  c.setAttribute('aria-pressed', yes);
+}
+
+/** After a tick or untick: only the map and the route change, so the cards stay exactly where they are. */
+function planChanged() {
+  saveRoute();
+  drawOverlay();
+  drawRoute();
+  drawSetup();
 }
 
 function drawRail() {
@@ -657,12 +1062,10 @@ function drawRail() {
     : `Press ${shotKey()} in raid to put yourself on the map.`;
   const quests = mapQuests();
   const chosen = selectedTasks();
-  const route = planRoute();
-  const pick = routePick();
   const from = pos ?? routeStart;
-  const legs = [];
-  let prev = route.start;
-  for (const s of route.stops) { legs.push(prev ? Math.round(dist(prev, s)) : null); prev = s; }
+  const active = quests.filter((q) => q.status === 'active');
+  const other = quests.filter((q) => q.status !== 'active');
+  const cards = (list) => `<div class="qcards">${list.map((q) => qcardHtml(q, chosen.has(q.id))).join('')}</div>`;
 
   rail.innerHTML = `
     <section>
@@ -673,49 +1076,208 @@ function drawRail() {
       <p class="note">${fix}</p>
     </section>
     <section>
-      <h2 class="h">Raid plan<small>${route.stops.length ? `${route.stops.length} stops, about ${Math.round(route.length)} m` : 'tick quests below'}</small></h2>
-      ${route.stops.length || route.exit ? `<ol class="steps">
-        ${route.stops.map((s, i) => `<li><span class="n">${i + 1}</span><span class="grow"><b>${esc(s.text)}</b><div class="sub">${esc(s.task)}${legs[i] != null ? `, ${legs[i]} m` : ''}</div></span>
-          <button class="btn small quiet" type="button" data-done="${esc(s.objectiveId)}" data-count="${s.count ?? 1}" title="Mark this objective done">Done</button></li>`).join('')}
-        ${route.exit ? `<li class="exit"><span class="n">⇥</span><span class="grow"><b>${esc(route.exit.name)}</b><div class="sub">extract${pick.extract ? '' : ', nearest to the last stop'}</div></span></li>` : ''}
-      </ol>` : ''}
-      <div class="route-tools">
-        <label class="sub">Extract <select id="routeExit"><option value="">Nearest</option>${pmcExtracts().map((e) => `<option ${pick.extract === e.name ? 'selected' : ''}>${esc(e.name)}</option>`).join('')}</select></label>
-        <button class="btn small" type="button" id="pickStart">${routeStart ? 'Move start' : 'Set start on map'}</button>
-        ${routeStart ? '<button class="btn small quiet" type="button" id="clearStart">Clear start</button>' : ''}
-      </div>
-      <p class="note">${from ? '' : 'No start yet: the route starts at the first stop. Take a screenshot in raid or set a start. '}Lines are straight, not walking paths.</p>
-      <div class="pickq">
-        ${quests.map((q) => `<label class="${chosen.has(q.id) ? '' : 'off'}"><input type="checkbox" data-task="${esc(q.id)}" data-status="${esc(q.status)}" ${chosen.has(q.id) ? 'checked' : ''}>
-          <span class="grow">${esc(q.name)}${q.percent > 0 ? ` <span class="pct">${q.percent}%</span>` : ''} <span class="sub">${esc(q.trader)}${q.status === 'available' ? ', not started' : ''}</span></span></label>`).join('')
-          || '<p class="note">No quest has a marked spot on this map.</p>'}
-      </div>
+      <h2 class="h">Quests for this raid<small id="planSummary"></small></h2>
+      ${quests.length ? `
+        <p class="note">Click a card to add it to the raid or drop it. Hover one to see the whole quest.</p>
+        ${active.length ? `<p class="qgroup">Active</p>${cards(active)}` : ''}
+        ${other.length ? `<p class="qgroup">Can start</p>${cards(other)}` : ''}
+        <div class="route-tools"><button class="btn small quiet" type="button" data-all="1">Add all</button><button class="btn small quiet" type="button" data-all="0">Clear</button></div>`
+        : '<p class="note">No quest has a marked spot on this map.</p>'}
     </section>
-    <section><h2 class="h">Extracts</h2>
-      ${m.extracts.filter((e) => mapLayers.scav || e.kind !== 'scav')
-        .map((e) => ({ e, d: from ? dist(from, { x: e.position.x, z: e.position.z }) : null }))
-        .sort((a, b) => (a.d ?? 0) - (b.d ?? 0) || a.e.name.localeCompare(b.e.name))
-        .map(({ e, d }) => `<div class="line"><span class="dot ${e.kind === 'pmc' ? 'pmc' : e.kind === 'scav' ? 'scav' : 'shared'}"></span><span class="grow">${esc(e.name)}${e.kind === 'shared' ? ' <span class="faint">shared</span>' : ''}</span>${d != null ? `<span class="sub">${Math.round(d)} m</span>` : ''}</div>`).join('') || '<p class="note">None listed.</p>'}
-    </section>
+    <section id="railSetup" hidden></section>
+    <section id="railRoute"></section>
+    <section id="railExtracts">${extractsHtml(from, here)}</section>
     ${m.transits.length ? `<section><h2 class="h">Transits</h2>${m.transits.map((t) => `<div class="line"><span class="dot transit"></span><span class="grow">${esc(t.target ? 'To ' + t.target : t.name)}</span></div>`).join('')}</section>` : ''}
     ${m.bosses.length ? `<section><h2 class="h">Bosses</h2>${m.bosses.map((b) => `<div class="line"><span class="dot boss"></span><span class="grow">${esc(b.name)}</span><span class="sub">${Math.round(b.spawnChance * 100)}%</span></div>`).join('')}</section>` : ''}
   `;
+  drawRoute();
+  drawSetup();
+  tick();
+}
 
-  for (const c of $$('[data-task]', rail)) {
-    c.addEventListener('change', () => {
-      setPicked(routePick(), c.dataset.task, c.dataset.status, c.checked);
-      saveRoute();
-      drawOverlay();
-      drawRail();
-    });
+// ---------- take with you: one loadout list for every quest picked for this raid ----------
+
+let setupKey = null;
+let setupData = null; // a promise of the /api/setup answer for setupKey
+
+async function drawSetup() {
+  if (!$('#railSetup') || !mapData) return;
+  const ids = [...selectedTasks()].sort();
+  const key = `${mapData.id}|${ids.join(',')}`;
+  if (key !== setupKey) {
+    setupKey = key;
+    setupData = ids.length
+      ? api.get(`/api/setup?map=${encodeURIComponent(mapData.id)}&tasks=${ids.map(encodeURIComponent).join(',')}`).catch(() => null)
+      : Promise.resolve(null);
   }
-  $('#routeExit').addEventListener('change', (e) => { routePick().extract = e.target.value; saveRoute(); drawOverlay(); drawRail(); });
+  const data = await setupData;
+  // The rail may have been redrawn while this loaded: fill the box that's on the page now.
+  const box = $('#railSetup');
+  if (setupKey !== key || !box) return;
+  const html = loadoutHtml(data);
+  box.hidden = !html;
+  box.innerHTML = html;
+}
+
+/** The extract list: the ones open from your spawn first, then the not-sure ones, then the ones you can't use. */
+function extractsHtml(from, inRaidHere) {
+  const zone = spawnZone();
+  const zones = mapSides?.zones ?? [];
+  const multi = zones.length > 1;
+  const rank = (e, open) => (e.kind === 'scav' ? 3 : open === true ? 0 : open === null ? 1 : 2);
+  const list = mapData.extracts.filter((e) => mapLayers.scav || e.kind !== 'scav')
+    .map((e) => {
+      const open = extractOpen(e, zone);
+      return { e, open, rank: rank(e, open), d: from ? dist(from, { x: e.position.x, z: e.position.z }) : null };
+    })
+    .sort((a, b) => a.rank - b.rank || (a.d ?? 0) - (b.d ?? 0) || a.e.name.localeCompare(b.e.name));
+  // Without a known side: which side each extract is for.
+  const sideOf = (e) => {
+    const zs = extractZones(e);
+    if (!multi || e.kind === 'scav' || !zs) return '';
+    return zs.length >= zones.length ? 'any spawn' : `${zs.join(', ')} side`;
+  };
+  const line = ({ e, open, d }) => {
+    const tag = open === false ? 'not from your spawn' : zone && open === null && e.kind !== 'scav' ? 'not sure' : zone ? '' : sideOf(e);
+    return `<div class="line ex ${open === true ? 'open' : open === false ? 'closed' : ''}">
+      <span class="dot ${e.kind === 'pmc' ? 'pmc' : e.kind === 'scav' ? 'scav' : 'shared'}"></span>
+      <span class="grow">${esc(e.name)}${e.kind === 'shared' ? ' <span class="faint">shared</span>' : ''}${tag ? ` <span class="ex-tag">${esc(tag)}</span>` : ''}</span>
+      ${d != null ? `<span class="sub">${Math.round(d)} m</span>` : ''}</div>`;
+  };
+  const open = list.filter((x) => x.open === true).length;
+  let head = '';
+  if (zone) {
+    const how = zone.from === 'screenshot' ? `from your screenshot${zone.mins != null ? ` ${zone.mins} min in` : ''}` : 'from the start you set';
+    head = `<p class="side-head"><b>${esc(zone.zone)}</b> side <span class="sub">${how}</span></p>
+      <p class="note">${plural(open, 'extract')} open to you, drawn big on the map. Grey ones are for the other side.</p>`;
+  } else if (multi) {
+    head = `<p class="note">The extracts you can use depend on where you spawn. ${inRaidHere ? `Press ${shotKey()} once right after you spawn` : 'Set a start on the map where you spawned'} to see yours.</p>`;
+  }
+  return `<h2 class="h">Extracts${zone ? `<small>${open} open</small>` : ''}</h2>
+    ${head}
+    ${list.map(line).join('') || '<p class="note">None listed.</p>'}
+    ${multi ? `<p class="note faint">Spawn sides: ${esc(mapSides.source)}. They can lag the live patch.</p>` : ''}`;
+}
+
+function drawRoute() {
+  const box = $('#railRoute');
+  if (!box || !mapData) return;
+  const quests = mapQuests();
+  const chosen = selectedTasks();
+  const route = planRoute();
+  const pick = routePick();
+  const pos = state.position && state.position.mapId === mapData.id ? state.position : null;
+  const from = pos ?? routeStart;
+  const legs = [];
+  let prev = route.start;
+  for (const s of route.stops) { legs.push(prev ? Math.round(dist(prev, s)) : null); prev = s; }
+
+  const sum = $('#planSummary');
+  if (sum) sum.textContent = quests.length ? `${chosen.size} of ${quests.length} picked` : '';
+  box.innerHTML = `
+    <h2 class="h">Route<small>${route.stops.length ? `${plural(route.stops.length, 'stop')}, about ${Math.round(route.length)} m` : 'pick quests above'}</small></h2>
+    ${route.stops.length || route.exit ? `<ol class="steps">
+      ${route.stops.map((s, i) => `<li data-stop="${esc(s.objectiveId)}" title="Show on the map"><span class="n">${i + 1}</span><span class="grow"><b>${esc(s.text)}</b><div class="sub"><span data-card="${esc(s.taskId)}">${esc(s.task)}</span>${legs[i] != null ? `, ${legs[i]} m` : ''}</div></span>
+        <button class="btn small quiet" type="button" data-done="${esc(s.objectiveId)}" data-count="${s.count ?? 1}" title="Mark this objective done">Done</button></li>`).join('')}
+      ${route.exit ? `<li class="exit"><span class="n">⇥</span><span class="grow"><b>${esc(route.exit.name)}</b><div class="sub">extract${pick.extract && !route.closedPick ? '' : route.zone ? ', nearest open one to the last stop' : ', nearest to the last stop'}</div></span></li>` : ''}
+    </ol>` : ''}
+    ${route.closedPick ? `<p class="warn-note">${esc(route.closedPick.name)} isn’t open from your spawn (${esc(route.zone.zone)} side), so the route ends at ${esc(route.exit?.name ?? 'another extract')}.</p>` : ''}
+    <div class="route-tools">
+      <label class="sub">Extract <select id="routeExit"><option value="">Nearest${route.zone ? ' open' : ''}</option>${pmcExtracts().map((e) => `<option value="${esc(e.name)}" ${pick.extract === e.name ? 'selected' : ''}>${esc(e.name)}${extractOpen(e, route.zone) === false ? ' (not from your spawn)' : ''}</option>`).join('')}</select></label>
+      <button class="btn small" type="button" id="pickStart">${routeStart ? 'Move start' : 'Set start on map'}</button>
+      ${routeStart ? '<button class="btn small quiet" type="button" id="clearStart">Clear start</button>' : ''}
+    </div>
+    <p class="note">${from ? '' : 'No start yet: the route starts at the first stop. Take a screenshot in raid or set a start. '}Lines are straight, not walking paths.</p>`;
+
+  $('#routeExit').addEventListener('change', (e) => { routePick().extract = e.target.value; saveRoute(); drawOverlay(); drawRoute(); });
   $('#pickStart').addEventListener('click', () => { pickingStart = true; $('#mapwrap')?.classList.add('picking'); });
   $('#clearStart')?.addEventListener('click', () => { routeStart = null; drawMap(); });
-  for (const b of $$('[data-done]', rail)) {
+  for (const b of $$('[data-done]', box)) {
     b.addEventListener('click', () => api.post(`/api/objectives/${b.dataset.done}`, { value: parseInt(b.dataset.count, 10) || 1 }));
   }
-  tick();
+}
+
+/** Centres the map on an objective's spot (the route's choice when it has several). */
+function centreOnSpot(oid) {
+  const s = lastRoute?.stops.find((x) => x.objectiveId === oid) ?? mapData.objectives.find((x) => x.objectiveId === oid)?.position;
+  if (!s || !cam) return;
+  const [x, y] = P(s.x, s.z);
+  follow = false;
+  syncFollow();
+  cam = { ...cam, x: x - cam.w / 2, y: y - cam.h / 2 };
+  applyCam();
+  scheduleOverlay();
+}
+
+/** Clicks and hovers on the rail, wired once per page render (the rail's contents are redrawn often). */
+function wireRail() {
+  const rail = $('#rail');
+  rail.addEventListener('click', (e) => {
+    const card = e.target.closest('.qcard');
+    if (card) { setCard(card, card.getAttribute('aria-pressed') !== 'true'); planChanged(); return; }
+    const all = e.target.closest('[data-all]');
+    if (all) { for (const c of $$('.qcard', rail)) setCard(c, all.dataset.all === '1'); planChanged(); return; }
+    const stop = e.target.closest('[data-stop]');
+    if (stop && !e.target.closest('button')) centreOnSpot(stop.dataset.stop);
+  });
+  rail.addEventListener('mouseover', (e) => {
+    const c = e.target.closest('.qcard, [data-stop]');
+    const f = !c ? null : c.dataset.stop ? { o: c.dataset.stop } : { t: c.dataset.task };
+    if ((f?.o ?? f?.t) === (railFocus?.o ?? railFocus?.t)) return;
+    railFocus = f;
+    markFocus();
+  });
+  rail.addEventListener('mouseleave', () => { railFocus = null; markFocus(); });
+}
+
+// ---------- screenshot on an objective = done: a toast to undo it, or to say which one when it can't tell ----------
+
+let spotSeen = sessionStorage.getItem('rd.spotSeen') ?? '';
+let spotTimer = 0;
+
+function spotToast() {
+  const s = state.lastSpot;
+  if (!s || s.at === spotSeen) return;
+  spotSeen = s.at;
+  sessionStorage.setItem('rd.spotSeen', s.at);
+  if (Date.now() - new Date(s.at) > 120000) return; // old news (the page was reloaded)
+  let el = $('#spotToast');
+  if (!el) {
+    el = document.createElement('div');
+    el.id = 'spotToast';
+    el.className = 'spot-toast';
+    el.setAttribute('role', 'status');
+    el.setAttribute('aria-live', 'polite');
+    document.body.append(el);
+  }
+  const close = () => { el.hidden = true; clearTimeout(spotTimer); };
+  const name = (h) => `<b>${esc(h.text)}</b> <span class="sub">${esc(h.task)}</span>`;
+  clearTimeout(spotTimer);
+  if (s.done.length) {
+    el.innerHTML = `<span class="st-icon" aria-hidden="true">✓</span>
+      <span class="st-text">Done from your screenshot: ${s.done.map(name).join('; ')}</span>
+      <button type="button" class="btn small" data-undo>Undo</button>`;
+    el.querySelector('[data-undo]').addEventListener('click', async () => {
+      close();
+      for (const h of s.done) await api.post(`/api/objectives/${h.objectiveId}`, { value: h.before, spot: h.spot, undo: true });
+    });
+    spotTimer = setTimeout(close, 15000);
+  } else {
+    el.innerHTML = `<span class="st-icon ask" aria-hidden="true">?</span>
+      <span class="st-text">You're on ${plural(s.choices.length, 'objective')}. Which did you do?</span>
+      <span class="st-choices">${s.choices.map((h, i) => `<button type="button" class="btn small" data-pick="${i}">${esc(h.text)} <span class="sub">${esc(h.task)}</span></button>`).join('')}
+      <button type="button" class="btn small quiet" data-none>Neither</button></span>`;
+    for (const b of el.querySelectorAll('[data-pick]')) {
+      b.addEventListener('click', async () => {
+        close();
+        const h = s.choices[Number(b.dataset.pick)];
+        await api.post(`/api/objectives/${h.objectiveId}`, { value: h.after, spot: h.spot });
+      });
+    }
+    el.querySelector('[data-none]').addEventListener('click', close);
+    spotTimer = setTimeout(close, 45000);
+  }
+  el.hidden = false;
 }
 
 /** A new screenshot position arrived. */

@@ -34,6 +34,8 @@ builder.Services.AddSingleton<ProgressStore>();
 builder.Services.AddSingleton<GameDataService>();
 builder.Services.AddHostedService(sp => sp.GetRequiredService<GameDataService>());
 builder.Services.AddSingleton<MapArtService>();
+builder.Services.AddSingleton<WikiService>();
+builder.Services.AddSingleton<SpawnSidesService>();
 builder.Services.AddSingleton<StoryData>();
 builder.Services.AddSingleton<StashStore>();
 builder.Services.AddSingleton<StashScanner>();
@@ -108,6 +110,8 @@ app.MapGet("/api/state", (LiveState live, ProgressStore progress, GameDataServic
             logsFolder = a.LogsFolder,
         },
         position = live.Position,
+        spawn = live.Spawn,
+        lastSpot = live.LastSpot,
         gameFolder = live.GameFolder,
         logsFolder = live.LogsFolder,
         screenshotsFolder = live.ScreenshotsFolder,
@@ -188,6 +192,269 @@ app.MapGet("/api/tasks", (LiveState live, ProgressStore progress, GameDataServic
         ? Results.Ok(Planner.Tasks(d, progress.Snapshot(live.Mode)).OrderBy(t => t.Trader).ThenBy(t => t.MinLevel).ThenBy(t => t.Name))
         : Results.StatusCode(503));
 
+// Everything for one quest's card, laid out like the game's Tasks tab: picture, objectives with progress,
+// starting gear, rewards and keys.
+app.MapGet("/api/tasks/{id}/card", (string id, LiveState live, ProgressStore progress, GameDataService data) =>
+{
+    if (data.Current is not { } d || !d.Tasks.TryGetValue(id, out var task)) return Results.NotFound();
+    var p = progress.Snapshot(live.Mode);
+    var view = Planner.Tasks(d, p).FirstOrDefault(t => t.Id == id);
+    object Item(string itemId, int count) => d.Items.TryGetValue(itemId, out var i)
+        ? new { id = itemId, i.Name, i.ShortName, i.IconLink, bg = i.BackgroundColor, count }
+        : new { id = itemId, Name = itemId, ShortName = "", IconLink = "", bg = "default", count };
+    var rewards = task.Rewards;
+    var note = QuestNotes.For(task.Id);
+    return Results.Ok(new
+    {
+        task.Id,
+        task.Name,
+        setup = QuestGuide.For(d, task, p.Objectives),
+        howTo = note?.HowTo ?? [],
+        warnings = note?.Warnings ?? [],
+        trader = d.TraderName(task.TraderId),
+        traderImage = d.Traders.TryGetValue(task.TraderId, out var tr) ? tr.ImageLink : null,
+        status = view?.Status ?? "locked",
+        source = view?.Source,
+        percent = view?.Percent,
+        task.MinLevel,
+        task.Kappa,
+        task.Lightkeeper,
+        image = task.ImageLink,
+        task.WikiLink,
+        map = task.MapId != null ? d.MapName(task.MapId) : null,
+        maps = (view?.MapIds ?? []).Select(d.MapName).Distinct().ToArray(),
+        objectives = task.Objectives.Where(o => !task.IsHidden(o.Id)).Select(o => new
+        {
+            o.Id,
+            text = o.Description,
+            o.Type,
+            o.Count,
+            done = Math.Min(o.Count, p.Objectives.GetValueOrDefault(o.Id)),
+            o.Optional,
+            o.FoundInRaid,
+            o.QuestItem,
+            items = o.ItemIds.Take(8).Select(i => Item(i, 1)).ToArray(),
+            mapIds = o.MapIds.Concat(o.Zones.Select(z => z.MapId)).Distinct().ToArray(),
+        }),
+        start = (task.StartItems ?? []).Select(i => Item(i.ItemId, i.Count)),
+        rewards = new
+        {
+            xp = task.Xp,
+            items = (rewards?.Items ?? []).Select(i => Item(i.ItemId, i.Count)),
+            standing = (rewards?.Standing ?? []).Select(s => new { trader = d.TraderName(s.TraderId), value = s.Value }),
+            offers = rewards?.Offers ?? 0,
+            crafts = rewards?.Crafts ?? 0,
+            skills = rewards?.Skills ?? [],
+            traders = (rewards?.Traders ?? []).Select(d.TraderName),
+        },
+        keys = (task.Keys ?? []).Select(k => new { mapId = k.MapId, map = d.MapName(k.MapId), items = k.KeyIds.Select(i => Item(i, 1)) }),
+    });
+});
+
+// The wiki's page for a quest: the trader's words, the guide, and its pictures matched to objectives.
+// With ?map=: bySpot gives each of the quest's places on that map ("objectiveId:spot") its own pictures.
+app.MapGet("/api/wiki/task/{id}", async (string id, string? map, GameDataService data, WikiService wiki, MapArtService art, CancellationToken ct) =>
+{
+    if (data.Current is not { } d || !d.Tasks.TryGetValue(id, out var task)) return Results.NotFound();
+    var page = await wiki.QuestAsync(task, ct);
+    if (page == null) return Results.NoContent();
+    var objectives = task.Objectives.Where(o => !task.IsHidden(o.Id)).ToArray();
+    var note = QuestNotes.For(task.Id);
+    Dictionary<string, int[]>? bySpot = null;
+    if (map != null && d.Maps.TryGetValue(map, out var m))
+    {
+        var sameMap = d.Maps.Values.Where(x => x.Name == m.Name).Select(x => x.Id).ToHashSet();
+        var landmarks = await Landmarks(d, m, art, ct);
+        var spots = WikiParser.SpotsOn(task, sameMap);
+        bySpot = WikiParser.MatchSpots(objectives, page.Images, spots, landmarks);
+        // Hand-checked picks (GameData\quest-notes.json) win over the guesses.
+        foreach (var s in spots)
+        {
+            var key = $"{s.ObjectiveId}:{s.Index}";
+            if (QuestNotes.PhotoPicks(note, key, page.Images, m.Name) is { } picks) bySpot[key] = picks;
+        }
+    }
+    static string Proxy(string url) => "/api/wiki/img?u=" + Uri.EscapeDataString(url);
+    return Results.Ok(new
+    {
+        page.Title,
+        page.Url,
+        page.Dialogue,
+        page.Guide,
+        images = page.Images.Select(i => new { src = Proxy(i.Url), full = Proxy(WikiParser.Sized(i.Url, 1600)), i.Caption, i.Group }),
+        byObjective = WikiParser.Match(objectives, page.Images),
+        bySpot,
+        locations = page.Locations ?? [],
+        notices = page.Notices ?? [],
+        warnings = page.Warnings ?? [],
+        page.FetchedAt,
+    });
+});
+
+// For checking quests by hand: every quest you haven't finished with its wiki page, objectives, spots (with the
+// named places near each), the pictures RaidDesk picks for each spot, and where tarkov.dev and the wiki disagree.
+// Downloads wiki pages it doesn't have yet, so the first call takes minutes. ?ids=a,b limits it.
+app.MapGet("/api/dev/quests", async (string? ids, LiveState live, ProgressStore progress, GameDataService data, WikiService wiki, MapArtService art, CancellationToken ct) =>
+{
+    if (data.Current is not { } d) return Results.StatusCode(503);
+    var p = progress.Snapshot(live.Mode);
+    var only = ids?.Split(',', StringSplitOptions.RemoveEmptyEntries).ToHashSet();
+    var views = Planner.Tasks(d, p).Where(v => only?.Contains(v.Id) ?? v.Status is not ("completed" or "failed")).ToList();
+    var landmarks = new Dictionary<string, List<Landmark>>();
+    var result = new List<object>();
+    foreach (var v in views)
+    {
+        var task = d.Tasks[v.Id];
+        var page = await wiki.QuestAsync(task, ct);
+        var objectives = task.Objectives.Where(o => !task.IsHidden(o.Id)).ToArray();
+        var wikiMaps = page == null ? null : WikiParser.LocationNames(page, d.Maps.Values.Select(m => m.Name));
+        var issues = new List<string>();
+        var spotsOut = new List<object>();
+        var autoPicks = new Dictionary<string, int[]>();
+        foreach (var name in objectives.SelectMany(o => o.Zones).Select(z => d.MapName(z.MapId)).Distinct())
+        {
+            var m = d.Maps.Values.First(x => x.Name == name);
+            var sameMap = d.Maps.Values.Where(x => x.Name == name).Select(x => x.Id).ToHashSet();
+            if (!landmarks.TryGetValue(name, out var lm)) landmarks[name] = lm = await Landmarks(d, m, art, ct);
+            var spots = WikiParser.SpotsOn(task, sameMap);
+            if (page != null)
+                foreach (var kv in WikiParser.MatchSpots(objectives, page.Images, spots, lm)) autoPicks[$"{kv.Key}@{name}"] = kv.Value;
+            foreach (var s in spots)
+            {
+                var near = lm.Select(l => (l.Name, dist: Math.Round(Math.Sqrt((l.X - s.X) * (l.X - s.X) + (l.Z - s.Z) * (l.Z - s.Z)))))
+                    .Where(x => x.dist <= 60).OrderBy(x => x.dist).DistinctBy(x => x.Name).Take(5).Select(x => $"{x.Name} {x.dist} m").ToArray();
+                spotsOut.Add(new { key = $"{s.ObjectiveId}:{s.Index}", map = name, x = Math.Round(s.X, 1), y = Math.Round(s.Y, 1), z = Math.Round(s.Z, 1), near });
+            }
+            if (wikiMaps != null && !wikiMaps.Contains(name))
+                issues.Add($"spots on {name}, but the wiki's Location is {string.Join(", ", page!.Locations ?? [])}");
+        }
+        result.Add(new
+        {
+            v.Id, v.Name, v.Trader, v.Status, v.MinLevel, v.Kappa,
+            objectives = objectives.Select(o => new
+            {
+                o.Id, o.Type, text = o.Description, o.Optional, o.Count,
+                items = o.ItemIds.Take(4).Select(d.ItemName),
+                questItem = o.QuestItem,
+                maps = o.MapIds.Concat(o.Zones.Select(z => z.MapId)).Select(d.MapName).Distinct(),
+                spots = o.Zones.Length,
+            }),
+            hidden = task.HiddenObjectives ?? [],
+            setup = QuestGuide.For(d, task),
+            wiki = page == null ? null : new
+            {
+                page.Url, page.Locations, page.Notices, page.Objectives, page.Guide, page.Warnings,
+                images = page.Images.Select((i, n) => $"#{n} [{i.Group}] {i.Caption}"),
+            },
+            spots = spotsOut,
+            autoPicks,
+            note = QuestNotes.For(task.Id),
+            issues,
+        });
+    }
+    return Results.Ok(result);
+});
+
+// What to take into a raid for the quests you picked: items to plant, mark or use, keys, gear to wear, weapons,
+// conditions, and what fails each quest. ?tasks=id,id&map=mapId (map optional: everything the quests need).
+app.MapGet("/api/setup", (string tasks, string? map, LiveState live, ProgressStore progress, GameDataService data, WikiService wiki) =>
+{
+    if (data.Current is not { } d) return Results.StatusCode(503);
+    var p = progress.Snapshot(live.Mode);
+    HashSet<string>? mapIds = null;
+    if (map != null && d.Maps.TryGetValue(map, out var m)) mapIds = d.Maps.Values.Where(x => x.Name == m.Name).Select(x => x.Id).ToHashSet();
+    var list = tasks.Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries)
+        .Where(d.Tasks.ContainsKey).Distinct().Take(40).Select(id => d.Tasks[id]).ToArray();
+    var setups = list.Select(t => (task: t, setup: QuestGuide.For(d, t, p.Objectives, mapIds))).ToArray();
+
+    // The same item for several quests is one line with the counts added up.
+    var bring = setups.SelectMany(x => x.setup.Bring.Select(b => (b, x.task)))
+        .GroupBy(x => x.b.Id)
+        .Select(g => new { id = g.Key, name = g.First().b.Name, count = g.Sum(x => x.b.Count), forWhat = g.Select(x => $"{x.task.Name}: {x.b.For}").Distinct().ToArray(), icon = d.Items.GetValueOrDefault(g.Key)?.IconLink, bg = d.Items.GetValueOrDefault(g.Key)?.BackgroundColor })
+        .ToArray();
+    var keys = setups.SelectMany(x => x.setup.Keys.Select(k => (k, x.task)))
+        .GroupBy(x => x.k.Id)
+        .Select(g => new { id = g.Key, name = g.First().k.Name, forWhat = g.Select(x => x.task.Name).Distinct().ToArray(), icon = d.Items.GetValueOrDefault(g.Key)?.IconLink, bg = d.Items.GetValueOrDefault(g.Key)?.BackgroundColor })
+        .ToArray();
+
+    // Warnings are what fails a quest (the game data's fail rules, and notes that say "fail"): always shown.
+    // Tips are the rest of the hand-checked notes and the wiki's warnings (when its page is already here): one click away.
+    var warnings = new List<GuideLine>();
+    var tips = new List<GuideLine>();
+    foreach (var (t, s) in setups)
+    {
+        warnings.AddRange(s.Fails);
+        var notes = QuestNotes.For(t.Id)?.Warnings is { Length: > 0 } nw ? nw
+            : wiki.Cached(t) is { Warnings: { Length: > 0 } ww } ? ww.Take(3).ToArray() : [];
+        foreach (var w in notes)
+            (QuestNotes.SaysFail(w) ? warnings : tips).Add(new GuideLine(w, t.Id, t.Name));
+    }
+    return Results.Ok(new
+    {
+        bring,
+        keys,
+        wear = setups.SelectMany(x => x.setup.Wear),
+        weapon = setups.SelectMany(x => x.setup.Weapon),
+        conditions = setups.SelectMany(x => x.setup.Conditions),
+        warnings,
+        tips,
+    });
+});
+
+// Named places with positions, for tying wiki pictures to spots: the drawn map's labels, extracts, transits,
+// locked doors (by their key's name), switches and BTR stops.
+static async Task<List<Landmark>> Landmarks(GameDataSnapshot d, MapInfo m, MapArtService art, CancellationToken ct)
+{
+    var list = new List<Landmark>();
+    void Add(string? name, Vec3 p) { if (!string.IsNullOrWhiteSpace(name)) list.Add(new Landmark(name, p.X, p.Z)); }
+    foreach (var e in m.Extracts) Add(e.Name, e.Position);
+    foreach (var t in m.Transits) Add(t.Name, t.Position);
+    if (m.Extras is { } x)
+    {
+        foreach (var l in x.Locks) Add(d.ItemName(l.KeyId), l.Position);
+        foreach (var s in x.Switches) Add(s.Name, s.Position);
+        foreach (var b in x.BtrStops) Add(b.Name, b.Position);
+    }
+    try
+    {
+        if (await art.EntryAsync(m.NormalizedName, ct) is { } entry && entry["labels"] is System.Text.Json.Nodes.JsonArray labels)
+        {
+            foreach (var l in labels)
+            {
+                if (l?["text"]?.GetValue<string>() is not { } text || l["position"] is not System.Text.Json.Nodes.JsonArray pos || pos.Count < 2) continue;
+                Add(text, new Vec3(pos[0]!.GetValue<double>(), 0, pos[1]!.GetValue<double>()));
+            }
+        }
+    }
+    catch (Exception ex) when (ex is not OperationCanceledException) { /* labels are a bonus */ }
+    return list;
+}
+
+// Which extracts each spawn zone can use on this map, and where the PMC spawns of each zone are.
+app.MapGet("/api/map/{mapId}/sides", async (string mapId, GameDataService data, SpawnSidesService sides, CancellationToken ct) =>
+{
+    if (data.Current is not { } d || !d.Maps.TryGetValue(mapId, out var map)) return Results.NotFound();
+    var s = await sides.ForMapAsync(map.NameId, ct);
+    if (s == null || s.Spawns.Length == 0) return Results.NoContent();
+    var zones = s.Spawns.GroupBy(x => x.Zone).Select(g => g.Key).Order().ToArray();
+    var byName = SpawnSides.Match(map.Extracts.Where(e => e.Kind != "scav").Select(e => e.Name), s.Exits);
+    return Results.Ok(new
+    {
+        source = "SPT's copy of the game's location data (github.com/sp-tarkov), " + s.FetchedAt.ToString("yyyy-MM-dd"),
+        zones,
+        spawns = s.Spawns.Select(x => new { x.X, x.Y, x.Z, x.Zone }),
+        extracts = byName.Select(kv => new { name = kv.Key, zones = kv.Value }),
+    });
+});
+
+app.MapGet("/api/wiki/img", async (string u, WikiService wiki, HttpContext ctx, CancellationToken ct) =>
+{
+    var file = await wiki.ImageAsync(u, ct);
+    if (file == null) return Results.NotFound();
+    ctx.Response.Headers.CacheControl = "public, max-age=604800";
+    return Results.Bytes(file.Value.Bytes, file.Value.ContentType);
+});
+
 app.MapGet("/api/traders", (LiveState live, ProgressStore progress, GameDataService data) =>
 {
     if (data.Current is not { } d) return Results.StatusCode(503);
@@ -224,14 +491,24 @@ app.MapGet("/api/map/{mapId}", (string mapId, LiveState live, ProgressStore prog
     var objectives = views.Values
         .Select(v => (view: v, task: d.Tasks[v.Id]))
         .SelectMany(x => x.task.Objectives
+            .Where(o => !x.task.IsHidden(o.Id))
             .Where(o => !o.Optional || o.Zones.Length > 0)
             .Where(o => o.Count > p.Objectives.GetValueOrDefault(o.Id))
+            // spot: which of the objective's places on this map (numbered like WikiParser.SpotsOn, for its pictures).
             .SelectMany(o => o.Zones.Where(z => sameMap.Contains(z.MapId))
-                .Select(z => new
+                .Select((z, spot) => new
                 {
                     task = x.task.Name, taskId = x.task.Id, status = x.view.Status, trader = x.view.Trader, percent = x.view.Percent,
-                    objectiveId = o.Id, text = o.Description, type = o.Type, count = o.Count, z.Position, z.Outline,
+                    image = x.task.ImageLink,
+                    objectiveId = o.Id, spot, text = o.Description, type = o.Type, count = o.Count, done = p.Objectives.GetValueOrDefault(o.Id), z.Position, z.Outline,
                 })))
+        .ToArray();
+
+    // Places where doing the thing fails a quest you have (Hot Wheels: marking wheels on Customs).
+    var traps = views.Values
+        .Select(v => d.Tasks[v.Id])
+        .SelectMany(t => (t.FailRules ?? []).SelectMany(f => f.Zones.Where(z => sameMap.Contains(z.MapId))
+            .Select(z => new { taskId = t.Id, task = t.Name, text = QuestGuide.FailText(d, f) ?? "Fails the quest", z.Position })))
         .ToArray();
 
     var extras = map.Extras;
@@ -248,6 +525,7 @@ app.MapGet("/api/map/{mapId}", (string mapId, LiveState live, ProgressStore prog
         silhouette = map.Silhouette,
         bosses = map.Bosses,
         objectives,
+        traps,
         spawns = extras?.Spawns ?? [],
         locks = (extras?.Locks ?? []).Select(l => new { l.Position, l.Type, l.NeedsPower, key = d.ItemName(l.KeyId), keyId = l.KeyId }),
         hazards = extras?.Hazards ?? [],
@@ -362,7 +640,8 @@ app.MapPost("/api/arena/matches/{id}", (string id, ArenaMarkBody body, ArenaStor
 
 app.MapPost("/api/objectives/{id}",(string id, CountBody body, LiveState live, ProgressStore progress) =>
 {
-    progress.SetObjective(live.Mode, id, body.Value);
+    if (body.Spot != null) progress.SetObjectiveAtSpot(live.Mode, id, body.Value, body.Undo ? null : body.Spot, body.Undo ? body.Spot : null);
+    else progress.SetObjective(live.Mode, id, body.Value);
     return Results.NoContent();
 });
 
@@ -538,7 +817,8 @@ app.Lifetime.ApplicationStarted.Register(() =>
 app.Run();
 
 internal sealed record StatusBody(string? Status);
-internal sealed record CountBody(int Value);
+/// <param name="Spot">With a screenshot spot ("x,z"): remember it as done there, or with Undo, forget it.</param>
+internal sealed record CountBody(int Value, string? Spot = null, bool Undo = false);
 internal sealed record ProfileBody(int? Level, string? Faction);
 internal sealed record SettingsBody(bool? AutoSwitchViews, double? HeadingOffset);
 internal sealed record ArenaMarkBody(string? Result, int? Kills);

@@ -60,7 +60,28 @@ public sealed class LiveState
         lock (_lock) _raid = raid;
     }
 
-    public void SetPosition(PlayerPosition position) => Position = position;
+    /// <summary>Where you were at your first screenshot of the current raid: close to where you spawned.</summary>
+    public PlayerPosition? Spawn { get; private set; }
+
+    /// <summary>What the last in-raid screenshot ticked off at an objective spot, or the objectives it could be (to ask).</summary>
+    public Planning.SpotResult? LastSpot { get; set; }
+
+    /// <summary>The first screenshot of a raid counts as your spawn if it's taken in its first 15 minutes.</summary>
+    public static readonly TimeSpan SpawnWindow = TimeSpan.FromMinutes(15);
+
+    public void SetPosition(PlayerPosition position)
+    {
+        lock (_lock)
+        {
+            Position = position;
+            // A raid begins when it starts loading (shots during the deploy countdown count); the window runs from the start.
+            var since = _raid.LoadingAt ?? _raid.StartedAt;
+            var start = _raid.StartedAt ?? _raid.LoadingAt;
+            var fresh = Spawn == null || Spawn.At < since || Spawn.MapId != position.MapId;
+            if (fresh && since != null && position.MapId == _raid.MapId && position.At >= since && position.At - start <= SpawnWindow)
+                Spawn = position;
+        }
+    }
 
     public void AddFeed(string kind, string text, DateTimeOffset? at = null)
     {
