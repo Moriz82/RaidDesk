@@ -1,0 +1,25 @@
+<Project Sdk="Microsoft.NET.Sdk.Web">
+
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <RootNamespace>RaidDesk</RootNamespace>
+    <InvariantGlobalization>true</InvariantGlobalization>
+    <SatelliteResourceLanguages>en</SatelliteResourceLanguages>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <InternalsVisibleTo Include="RaidDesk.Tests" />
+  </ItemGroup>
+
+  <!-- The page is served from next to the built app, so copy it there. -->
+  <ItemGroup>
+    <Content Update="wwwroot\**" CopyToOutputDirectory="PreserveNewest" />
+    <!-- Text reader for stash screenshots (Windows' built-in OCR via Windows PowerShell). -->
+    <None Update="Tools\ocr.ps1" CopyToOutputDirectory="PreserveNewest" />
+    <!-- Storyline and endings (tarkov.dev doesn't publish these). -->
+    <Content Update="GameData\story.json" CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
+
+</Project>

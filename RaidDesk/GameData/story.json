@@ -1,0 +1,915 @@
+{
+  "asOf": "2026-12-18",
+  "patch": "1.3.5.0",
+  "patchNote": "Most detailed sources were last checked against 1.2.0.0 (2026-10-07) or 1.3.0.2 (2026-11-20); none of the story mechanics is reported changed by 1.3.5.0 except a bug fix (armored case could disappear after completing The Ticket).",
+  "format": "Items may carry \"endings\" (only needed for those endings) and \"when\" ({decision, options, ifUnknown}): needed only if that decision went that way. A decision you haven't marked uses your chosen ending's planned choice; if that doesn't say either, the item counts only when ifUnknown is true. Chapters may carry \"optionalFor\": endings that don't need that chapter's items.",
+  "sources": [
+    "https://escapefromtarkov.fandom.com/wiki/The_Ticket (official wiki; returned HTTP 402 to the research tool, not read directly; cited by gaming-st.com)",
+    "https://tarkovforge.com/story-guide",
+    "https://tarkovforge.com/story-guide/tour",
+    "https://tarkovforge.com/story-guide/falling-skies",
+    "https://tarkovforge.com/story-guide/endings",
+    "https://tarkovforge.com/story-guide/endings/savior",
+    "https://tarkovforge.com/story-guide/endings/debtor",
+    "https://tarkovforge.com/story-guide/endings/survivor",
+    "https://tarkovforge.com/story-guide/endings/fallen",
+    "https://tarkov-crossroads.pages.dev/chapter/the-ticket/",
+    "https://tarkov-crossroads.pages.dev/lockouts/",
+    "https://tarkov-crossroads.pages.dev/chapter/fallingskies/",
+    "https://tarkov-crossroads.pages.dev/chapter/btr-quest/step/0/",
+    "https://tarkov-crossroads.pages.dev/chapter/ms-a/step/0/",
+    "https://tarkov-crossroads.pages.dev/chapter/kord-breach/",
+    "https://wikiwiki.jp/eft/%E3%82%B9%E3%83%88%E3%83%BC%E3%83%AA%E3%83%BC%E3%82%BF%E3%82%B9%E3%82%AF/The%20Ticket",
+    "https://wikiwiki.jp/eft/%E3%82%B9%E3%83%88%E3%83%BC%E3%83%AA%E3%83%BC%E3%82%BF%E3%82%B9%E3%82%AF/Falling%20Skies",
+    "https://wikiwiki.jp/eft/TERMINAL",
+    "https://gaming-st.com/pc-games/tarkov-story-chapters-endings-guide/",
+    "https://gaming-st.com/pc-games/tarkov-clear-condition-ending-requirements/",
+    "https://timesaver.gg/blog/tarkov-the-ticket-quest-guide",
+    "https://tarkov.help/ru/quest/bilet-kerman",
+    "https://lfcarry.com/guides/tarkov-lightkeeper",
+    "https://games.gg/escape-from-tarkov/guides/escape-from-tarkov-falling-skies-guide-case-choice/",
+    "https://thegameslayer.com/guides/tarkov-1-0-give-the-case-to-prapor-choice-guide/",
+    "https://steamcommunity.com/app/3932890/discussions/1/587310457621149901/",
+    "https://www.pcgamesn.com/escape-from-tarkov/terminal-ending-change",
+    "https://wikiwiki.jp/eft/%E3%82%B9%E3%83%88%E3%83%BC%E3%83%AA%E3%83%BC%E3%82%BF%E3%82%B9%E3%82%AF/Batya",
+    "https://wikiwiki.jp/eft/%E3%82%B9%E3%83%88%E3%83%BC%E3%83%AA%E3%83%BC%E3%82%BF%E3%82%B9%E3%82%AF/Boreas",
+    "https://tarkovforge.com/story-guide/accidental-witness",
+    "https://tarkovforge.com/story-guide/blue-fire",
+    "https://tarkovforge.com/story-guide/boreas",
+    "https://tarkovforge.com/story-guide/the-labyrinth",
+    "https://tarkovforge.com/story-guide/the-unheard",
+    "https://tarkovforge.com/story-guide/they-are-already-here",
+    "https://tarkov.help/en/quest/the-unheard",
+    "https://tarkov.help/en/quest/they-are-already-here",
+    "https://timesaver.gg/blog/tarkov-they-are-already-here-guide",
+    "https://www.tarkovhideout.com/story",
+    "https://www.tarkovbox.com/story/the-ticket",
+    "https://blast.tv/gaming/news/escape-from-tarkov-lighthouse-rework-and-new-tasks",
+    "https://store.steampowered.com/news/app/3932890 (official patch notes 1.0.0.2 - 1.3.5.0, individual posts in patchChanges)",
+    "https://json.tarkov.dev/endpoints",
+    "https://raw.githubusercontent.com/the-hideout/tarkov-dev/main/src/pages/player/index.jsx",
+    "tarkov.dev data as cached locally by RaidDesk on 2026-12-18 (items_en.json, tasks.json, tasks_en.json) - used for exact item/achievement names and quest fail conditions"
+  ],
+  "chapters": [
+    {
+      "id": "tour",
+      "name": "Tour",
+      "order": 1,
+      "type": "main",
+      "achievement": "Pathfinder (Fully explore Tarkov and its inhabitants)",
+      "endings": ["savior", "fallen", "debtor", "survivor"],
+      "optional": false,
+      "unlock": "Automatic for every new character (starts with the Ground Zero tutorial raid).",
+      "giver": "Therapist first (only trader available at start); later steps go through Skier, Mechanic and Prapor.",
+      "objectives": [
+        "Escape Ground Zero (extract at Klimov Street behind the Skyside business center)",
+        "Talk to Therapist",
+        "Hand 250,000 roubles to Therapist to open Streets of Tarkov",
+        "Get access to Interchange (survive/run-through, or visit 3 times) - unlocks Skier",
+        "Get access to Customs (survive/run-through, or visit 3 times)",
+        "Hand 5 found-in-raid building materials/tools to Skier - unlocks Mechanic and Factory",
+        "Get access to Factory (survive/run-through, or visit 3 times)",
+        "Hand 2 found-in-raid weapons to Mechanic - unlocks Prapor and Woods",
+        "Get access to Woods: kill 3 targets on Woods and survive/run-through (or visit 3 times) - unlocks Peacekeeper and Shoreline",
+        "Use the intercom at the watchtower in front of the Terminal (south-east Shoreline); do not shoot the guards or spam the intercom",
+        "Optional: hand 5 PMC dogtags to Prapor to open Reserve",
+        "Optional: hand $8,000 to Mechanic to open Lighthouse",
+        "Find and enter The Lab via transit with a TerraGroup Labs access keycard (Streets: underground entrance at Klimova 16A; or Factory: flooded sewer tunnel)",
+        "Search the top management offices in The Lab (office O21, 2nd level)",
+        "Search the server room in The Lab (1st level, next to the hangar)",
+        "Locate the drainage escape path (Sewage Conduit extract in the basement); extracting is not required"
+      ],
+      "maps": ["Ground Zero", "Streets of Tarkov", "Interchange", "Customs", "Factory", "Woods", "Shoreline", "Reserve", "Lighthouse", "The Lab"],
+      "items": [
+        {"name": "Roubles", "count": 250000, "fir": false, "note": "To Therapist; opens Streets of Tarkov. tarkovforge marks it optional, gaming-st lists it as the Streets unlock."},
+        {"name": "Any item from the Building materials or Tools categories", "count": 5, "fir": true, "note": "To Skier, all five in one hand-in."},
+        {"name": "Any weapon", "count": 2, "fir": true, "note": "To Mechanic."},
+        {"name": "Dogtag BEAR / Dogtag USEC (PMC dogtags)", "count": 5, "fir": false, "note": "Optional, to Prapor; opens Reserve."},
+        {"name": "Dollars", "count": 8000, "fir": false, "note": "Optional, to Mechanic; opens Lighthouse. Can be bought from Peacekeeper. CONFLICT: tarkovforge says $8,000; blast.tv (2026-09-10, after the 1.1.5.0 Lighthouse rework) and timesaver say $20,000 - possibly raised in 1.1.5.0. Lighthouse access is a prerequisite for Lightkeeper."},
+        {"name": "TerraGroup Labs access keycard", "count": 1, "fir": false, "note": "Needed for the transit into The Lab; consumed on entry."}
+      ],
+      "rewards": [
+        "Unlocks traders as you go: Skier, Mechanic, Prapor, Peacekeeper (Therapist from the start)",
+        "Unlocks all regular maps for selection, The Lab last",
+        "Achievement: Pathfinder"
+      ],
+      "decisions": [],
+      "links": ["https://tarkovforge.com/story-guide/tour", "https://gaming-st.com/pc-games/tarkov-story-chapters-endings-guide/"]
+    },
+    {
+      "id": "falling-skies",
+      "name": "Falling Skies",
+      "order": 2,
+      "type": "main",
+      "achievement": "Man of His Word (gave the case to Prapor) or Just Business (kept it)",
+      "endings": ["savior", "fallen", "debtor", "survivor"],
+      "optional": false,
+      "unlock": "After / during Tour. Sources differ on the exact trigger: ask Mechanic about the plane ('What about that plane?') after giving him the weapons in Tour (gaming-st, JP wiki comment, lfcarry), or simply locate the crashed plane on Woods (JP wiki).",
+      "giver": "Prapor (main contact); Therapist, Skier, Mechanic and Jaeger are questioned along the way.",
+      "objectives": [
+        "Locate the crashed plane on the east side of Woods",
+        "Reach Prapor loyalty level 2 (auto-skipped for Edge of Darkness / The Unheard / Prepare for Escape editions)",
+        "Ask Prapor, Therapist, Skier, Mechanic and Jaeger about the plane (trader dialogue)",
+        "Optional: pay Therapist $2,000 for the G-Wagon location",
+        "Shoreline: take the G-Wagon flash drive from the G-Wagon next to the Tunnel extract and hand it to Prapor; wait ~1 h",
+        "Woods: take the Crashed plane's flight recorder from the right rear of the wreck",
+        "Shoreline: stash the flight recorder in the destroyed room of the house on Fisher's Island (south-east islet)",
+        "Hand Prapor 2 Toolset, 3 Rechargeable battery, 5 Printed circuit board (found in raid); wait 3-5 h",
+        "Shoreline, Chairman's house: take the Plane crew transcript (under the mattress of the overturned bed) and Elektronik's flash drive (shelf/nightstand next to the bed)",
+        "Hand both to Prapor; wait 1-3 h",
+        "Woods: take the Armored case from behind the cockpit (climb the airstairs); optional: Note from Mr. Kerman on the pilot seat",
+        "Decide what to do with the Armored case (see decision)"
+      ],
+      "maps": ["Woods", "Shoreline"],
+      "items": [
+        {"name": "Dollars", "count": 2000, "fir": false, "note": "Optional, to Therapist for the G-Wagon location."},
+        {"name": "Toolset", "count": 2, "fir": true, "note": "To Prapor. Hideout crafts count as found in raid (Workbench 1)."},
+        {"name": "Rechargeable battery", "count": 3, "fir": true, "note": "To Prapor. Craftable at Workbench 2."},
+        {"name": "Printed circuit board", "count": 5, "fir": true, "note": "To Prapor. Craftable at Workbench 1."},
+        {"name": "G-Wagon flash drive", "count": 1, "fir": true, "note": "Quest item, Shoreline; to Prapor."},
+        {"name": "Crashed plane's flight recorder", "count": 1, "fir": true, "note": "Quest item, Woods; stash it on Shoreline, not a hand-in. Heavy (~4.7 kg)."},
+        {"name": "Plane crew transcript", "count": 1, "fir": true, "note": "Quest item, Shoreline Chairman's house; to Prapor."},
+        {"name": "Elektronik's flash drive", "count": 1, "fir": true, "note": "Quest item, Shoreline Chairman's house; to Prapor."},
+        {"name": "Armored case", "count": 1, "fir": true, "note": "Quest item (~7 kg), Woods plane. Hand to Prapor or keep (4x4 in stash)."},
+        {"name": "Note from Mr. Kerman", "count": 1, "fir": true, "note": "Optional."}
+      ],
+      "rewards": [
+        "Prapor pays 300,000 RUB for the transcript + flash drive (315,000 with Intelligence Center 1, 345,000 with IC 2); tarkovforge says answering 'yes, I read it' afterwards pays the same again (single source)",
+        "Case outcome: see decision (roubles and achievement)",
+        "Unlocks The Ticket"
+      ],
+      "decisions": [
+        {
+          "id": "armored-case",
+          "prompt": "What to do with the Armored case from the plane",
+          "options": [
+            {
+              "id": "give-to-prapor",
+              "text": "Hand it to Prapor (truthfully)",
+              "effects": [
+                "Roubles from Prapor: 1,500,000 per tarkovforge; 1,000,000 per JP wiki, gaming-st and early guides",
+                "Achievement: Man of His Word",
+                "The Ticket starts with the long 'reclaim the case' detour: find Prapor's men's camp on Lighthouse, gain Lightkeeper access, 3 Blue Folders + Interchange flare/15 kills for Lightkeeper, get the case back",
+                "Survivor later costs 300,000,000 RUB (no extra timed tasks); Fallen has no extra Prapor deliveries"
+              ],
+              "endingsStillPossible": ["savior", "fallen", "debtor", "survivor"],
+              "locks": []
+            },
+            {
+              "id": "pretend-not-found-then-give",
+              "text": "Say you never found it, then hand it over anyway",
+              "effects": [
+                "Roubles from Prapor: 1,000,000 per tarkovforge (gaming-st: same payout as giving it)",
+                "Achievement: Man of His Word",
+                "Same Ticket path as give-to-prapor (case is with Prapor)"
+              ],
+              "endingsStillPossible": ["savior", "fallen", "debtor", "survivor"],
+              "locks": []
+            },
+            {
+              "id": "keep-case",
+              "text": "Keep the case",
+              "effects": [
+                "Prapor standing -0.7 (tarkovforge, gaming-st) or -0.3 (JP wiki, early 1.0 guides) - can drop his loyalty level",
+                "Achievement: Just Business",
+                "The Ticket skips the Lighthouse/Lightkeeper reclaim chain: go straight to Mechanic to open the case",
+                "Survivor later costs 500,000,000 RUB plus 72-hour Prapor tasks (or a Secure container Kappa)",
+                "Fallen later adds extra Prapor deliveries (50 electronics, a Theta/Epsilon/Kappa container, 40 repair kits)"
+              ],
+              "endingsStillPossible": ["savior", "fallen", "debtor", "survivor"],
+              "locks": []
+            }
+          ]
+        }
+      ],
+      "links": [
+        "https://tarkovforge.com/story-guide/falling-skies",
+        "https://tarkov-crossroads.pages.dev/chapter/fallingskies/",
+        "https://wikiwiki.jp/eft/%E3%82%B9%E3%83%88%E3%83%BC%E3%83%AA%E3%83%BC%E3%82%BF%E3%82%B9%E3%82%AF/Falling%20Skies",
+        "https://games.gg/escape-from-tarkov/guides/escape-from-tarkov-falling-skies-guide-case-choice/"
+      ]
+    },
+    {
+      "id": "the-ticket",
+      "name": "The Ticket",
+      "order": 3,
+      "type": "main",
+      "achievement": "Branch achievements: Easy Way (Survivor: use TerraGroup's instructions), Enough of Your Games! (refuse to dig dirt / Fallen lock), U-Turn (Debtor: agree, then change your mind), Will It Blow? (Fallen: hand the dangerous case to Prapor), I Am Speed (Survivor kept-case tasks within 3 days), Little Triumphs (all minor evidence), plus the ending achievement",
+      "endings": ["savior", "fallen", "debtor", "survivor"],
+      "optional": false,
+      "unlock": "Completing Falling Skies. First objective needs Hideout Intelligence Center level 1 (Mr. Kerman contacts you via the Intelligence Center PC; replies take hours - JP wiki says the wait was cut from 40-48 h to 12-24 h).",
+      "giver": "Mr. Kerman (via Intelligence Center), with Prapor, Mechanic, Lightkeeper and Fence depending on branch.",
+      "objectives": [
+        "[all] Build Intelligence Center 1 and talk to Mr. Kerman; then Prapor and Kerman again",
+        "[case given to Prapor] Lighthouse: find Prapor's men's camp (since 1.1.5.0 on the hilltop in the south above the Side Tunnel / Southern Road, no longer on the beach rocks); read the Note from Prapor's men; talk to Kerman",
+        "[case given to Prapor] Gain access to Lightkeeper (since 1.1.5.0 via Mechanic's 'To the Light' chain; finishing it ticks this step)",
+        "[case given to Prapor] Hand 3 TerraGroup \"Blue Folders\" materials to Lightkeeper (talk first, deliver later)",
+        "[case given to Prapor] Interchange: fire a yellow flare at ULTRA's main entrance, then kill 15 targets (Scavs count) in the same raid; dying or extracting early resets both",
+        "[case given to Prapor] Talk to Lightkeeper with an empty special slot and receive the Armored case",
+        "[all] Ask Mechanic how to open the case; find the Experimental signal jammer in The Lab (spawns: left glass lab desks in the containment block, round table in recreation area R21, conference desk in lecture hall R16)",
+        "[all] Open the case at Workbench 1 with the jammer + a Toolset (25 h per timesaver; 55 h per JP wiki - needs power). You get Kruglov's RFID keycard and the RFID card manual (read it in the Handbook)",
+        "[all] DECISION 1: accept or refuse Mr. Kerman's offer",
+        "[survivor] Swipe the (unactivated) Kruglov's RFID keycard at the Shoreline Terminal intercom as the manual says; talk to Prapor; pay him; (kept case) do his 72 h tasks; receive Prapor's letter for the port checkpoint",
+        "[accept] The Lab: open Kruglov's safe in his office (R22) - needs 2 uses of a TerraGroup Labs keycard (Black) - and take the master keycard; move it to your stash",
+        "[accept] 'Find the RFID keycard encryption device' in The Lab: scripted to fail after 30 min total alive in The Lab; Kerman then sends you to Mechanic",
+        "[accept] Mechanic stalls 12-24 h, then wants 40 Physical Bitcoin in one hand-in; you receive Elektronik's key by message",
+        "[accept] Streets: open Elektronik's apartment (Klimova 14A, apt 2) and take the RFID keycard encryption device (under the living-room coffee table)",
+        "[accept] Craft Activated Kruglov's RFID keycard at Intelligence Center 1 (~23.5 h with power; other sources say 48-50 h) from Kruglov's RFID keycard + encryption device + master keycard + Blank RFID keycard",
+        "[accept] Swipe it at the Shoreline Terminal intercom - it is rejected, Kerman calls",
+        "[accept] DECISION 2: agree or refuse to find dirt on TerraGroup",
+        "[fallen] Ask traders how to leave Tarkov; Prapor's tasks (extra list if you kept the case); hand him the case with dangerous cargo and $1,000,000; receive Flash drive with Prapor's hash codes; build Solar power 1; craft Reprogrammed RFID keycard with Prapor's hash codes",
+        "[savior/debtor] Hand 2 major TerraGroup evidence items to Kerman",
+        "[savior/debtor] DECISION 3: keep exposing TerraGroup (Savior) or stop and find another way out (Debtor)",
+        "[savior] Hand in 8 of the 9 major evidence items in total; Kerman mails Secure container Alpha-1 with TerraGroup evidence",
+        "[savior] Wait for Kerman's trusted contact (Fence); keep Fence standing above 4.0; Fence's assignments (PvP: co-op extracts with Scavs at Woods 'Friendship Bridge' and Reserve 'Scav Lands' without killing Scavs/Goons; PvE: kill 5 PMCs in one raid without killing Scavs on Interchange and on Shoreline)",
+        "[savior] BTR Driver standing 0.4 (only reachable via BTR Driver's 'The Price of Independence'); Intelligence Center 3; receive Flash drive with Mr. Kerman's hash codes from Fence; Solar power 1; craft Reprogrammed RFID keycard with Mr. Kerman's hash codes (~12 h)",
+        "[debtor] Ask every trader about a way out (Lightkeeper last); collect Topographic survey maps on Ground Zero, Factory, Woods, Customs and Lighthouse; compile them into a Military flash drive at the Intelligence Center (~6 h); give it to Lightkeeper",
+        "[debtor] Kill 30 PMCs on Woods; hand 100 PMC dogtags to Lightkeeper",
+        "[debtor] Collect 6 Sacred Amulets from marked rooms (Customs Dorm 314: 1; Streets: 2; Reserve RB-VO, RB-PKPM, RB-BK: 3) and stash them in the marked room on Lightkeeper's island; buy RFID keycard with unknown name from Lightkeeper for 1 TerraGroup \"Blue Folders\" materials",
+        "[terminal, all] Shoreline, 21:00-06:00 in-game: swipe the ending's access item at the guard-tower intercom (Survivor can use the call button), walk in on the left road with weapon lowered; transit to Terminal",
+        "[terminal] Inside: find the armory key and recover your gear (and Alpha-1 for Savior); get the Black Division keycard from the seaport building; open the service passage / loading area; breach the fuel-depot gate (SZ-1 explosive charge, Elite Strength, or a second player); restore pumping-station power (Electrical panel layout; repair panels by squad size), drain it and take the Pier door key from the safe",
+        "[terminal] Open the pier door - 3-minute timer - reach the Zubr boat and extract; the access item you used decides the ending"
+      ],
+      "maps": ["Lighthouse", "Interchange", "The Lab", "Streets of Tarkov", "Shoreline", "Woods", "Reserve", "Customs", "Ground Zero", "Factory", "Terminal"],
+      "items": [
+        {"name": "TerraGroup \"Blue Folders\" materials", "count": 3, "fir": false, "when": {"decision": "armored-case", "options": ["give-to-prapor", "pretend-not-found-then-give"], "ifUnknown": true}, "note": "Only if the case went to Prapor; to Lightkeeper. crossroads: no FIR needed."},
+        {"name": "RSP-30 reactive signal cartridge (Yellow)", "count": 1, "fir": false, "when": {"decision": "armored-case", "options": ["give-to-prapor", "pretend-not-found-then-give"], "ifUnknown": true}, "note": "Or 26x75mm flare cartridge (Yellow) with a flare pistol. Only if the case went to Prapor (Interchange flare)."},
+        {"name": "Experimental signal jammer", "count": 1, "fir": true, "note": "Quest item, The Lab."},
+        {"name": "Toolset", "count": 1, "fir": null, "note": "Used with the jammer to open the case at Workbench 1 (timesaver). FIR status not stated."},
+        {"name": "TerraGroup Labs access keycard", "count": 1, "fir": false, "note": "Per Lab entry."},
+        {"name": "TerraGroup Labs keycard (Black)", "count": 1, "fir": false, "endings": ["savior", "fallen", "debtor"], "note": "Needs 2 uses for Kruglov's safe; also opens the Ms. A transcript safe on Streets without using a charge."},
+        {"name": "Keycard from Kruglov's safe", "count": 1, "fir": true, "endings": ["savior", "fallen", "debtor"], "note": "Also called 'TerraGroup Labs master keycard' (quest item name in tarkov.dev tasks data). Craft ingredient."},
+        {"name": "Physical Bitcoin", "count": 40, "fir": false, "endings": ["savior", "fallen", "debtor"], "note": "To Mechanic, one hand-in. Required on every accept branch (Savior, Debtor, Fallen). timesaver: FIR not required."},
+        {"name": "Elektronik's key", "count": 1, "fir": false, "endings": ["savior", "fallen", "debtor"], "note": "Mailed by Mechanic after the bitcoins (JP wiki: also sold by Mechanic LL2)."},
+        {"name": "RFID keycard encryption device", "count": 1, "fir": true, "endings": ["savior", "fallen", "debtor"], "note": "Quest item, Streets Klimova 14A apt 2."},
+        {"name": "Kruglov's RFID keycard", "count": 1, "fir": false, "note": "From the opened case."},
+        {"name": "RFID card manual", "count": 1, "fir": false, "note": "From the case; must be read in the Handbook."},
+        {"name": "Blank RFID keycard", "count": 2, "fir": null, "endings": ["savior", "fallen"], "note": "One for Activated Kruglov's RFID keycard, one for the hash-code card. Another for each re-craft after dying on Terminal. Spawns occasionally in marked rooms."},
+        {"name": "Blank RFID keycard", "count": 1, "fir": null, "endings": ["debtor"], "note": "For Activated Kruglov's RFID keycard (Debtor's Terminal card is bought from Lightkeeper instead)."},
+        {"name": "Activated Kruglov's RFID keycard", "count": 1, "fir": false, "endings": ["savior", "fallen", "debtor"], "note": "Crafted at Intelligence Center 1; reused as a tool in the hash-code card crafts."},
+        {"name": "Roubles", "count": 300000000, "fir": false, "endings": ["survivor"], "when": {"decision": "armored-case", "options": ["give-to-prapor", "pretend-not-found-then-give"], "ifUnknown": true}, "note": "Survivor, case went to Prapor: to Prapor."},
+        {"name": "Roubles", "count": 500000000, "fir": false, "endings": ["survivor"], "when": {"decision": "armored-case", "options": ["keep-case"]}, "note": "Survivor, case kept: to Prapor, plus his 72-hour tasks."},
+        {"name": "Secure container Kappa", "count": 1, "fir": null, "endings": ["survivor"], "when": {"decision": "armored-case", "options": ["keep-case"]}, "note": "Survivor + kept case: forfeited if Prapor's 72-hour tasks are not done in time (sources differ whether it replaces or adds to the tasks)."},
+        {"name": "Dollars", "count": 1000000, "fir": false, "endings": ["fallen"], "note": "Fallen only, to Prapor."},
+        {"name": "Case with dangerous cargo", "count": 1, "fir": null, "endings": ["fallen"], "note": "Fallen only, to Prapor. Name as given by guides (not in tarkov.dev item list); JP wiki says it is a bio case from the RB-PKPTS room on Reserve. Unverified."},
+        {"name": "Military or advanced electronics (e.g. Military COFDM Wireless Signal Transmitter, Virtex programmable processor, Military power filter)", "count": 50, "fir": false, "endings": ["fallen"], "when": {"decision": "armored-case", "options": ["keep-case"]}, "note": "Fallen + kept case only. JP wiki: not FIR."},
+        {"name": "Secure container Theta / Secure container Epsilon / Secure container Kappa", "count": 1, "fir": null, "endings": ["fallen"], "when": {"decision": "armored-case", "options": ["keep-case"]}, "note": "Fallen + kept case only, any one of them."},
+        {"name": "Body armor repair kit / Weapon repair kit", "count": 40, "fir": null, "endings": ["fallen"], "when": {"decision": "armored-case", "options": ["keep-case"]}, "note": "Fallen + kept case only. Any mix (gaming-st); durability: JP wiki 'any', timesaver/vortex 'full durability' - conflict."},
+        {"name": "Topographic survey maps", "count": 5, "fir": null, "endings": ["debtor"], "note": "Debtor only; one per map (Ground Zero, Factory, Woods, Customs, Lighthouse)."},
+        {"name": "Military flash drive", "count": 1, "fir": null, "endings": ["debtor"], "note": "Debtor only; crafted from the 5 maps at the Intelligence Center (~6 h), to Lightkeeper."},
+        {"name": "Dogtag BEAR / Dogtag USEC (PMC dogtags)", "count": 100, "fir": null, "endings": ["debtor"], "note": "Debtor only, to Lightkeeper. A minimum dogtag level may apply - not confirmed."},
+        {"name": "Sacred Amulet", "count": 6, "fir": null, "endings": ["debtor"], "note": "Debtor only; found in marked rooms (Customs Dorm 314: 1, Streets: 2, Reserve RB-VO/RB-PKPM/RB-BK: 3) and stashed in the Lighthouse marked room / island dorm (JP/vortex call them cultist amulets). 1.1.5.0 moved the Lighthouse Marked Room from the peninsula to the Water Treatment Plant - whether the amulet stash point moved too is unconfirmed."},
+        {"name": "Secure container Alpha-1 with TerraGroup evidence", "count": 1, "fir": false, "endings": ["savior"], "note": "Savior only; mailed by Kerman; must be in task inventory / carried through Terminal; re-mailed if you die."},
+        {"name": "Flash drive with Mr. Kerman's hash codes", "count": 1, "fir": false, "endings": ["savior"], "note": "Savior only, from Fence."},
+        {"name": "Flash drive with Prapor's hash codes", "count": 1, "fir": false, "endings": ["fallen"], "note": "Fallen only, from Prapor."}
+      ],
+      "rewards": [
+        "Ending-specific (see endings)",
+        "Case opening also gives euros and a random keycard per tarkov.help (single source)"
+      ],
+      "decisions": [
+        {
+          "id": "kerman-offer",
+          "prompt": "Mr. Kerman offers to help activate Kruglov's keycard (after you read the RFID card manual)",
+          "options": [
+            {
+              "id": "accept",
+              "text": "Accept Mr. Kerman's help",
+              "effects": ["Continue to Kruglov's safe, the encryption device and the 40 Physical Bitcoin step"],
+              "endingsStillPossible": ["savior", "fallen", "debtor"],
+              "locks": ["Survivor ending"]
+            },
+            {
+              "id": "refuse",
+              "text": "Refuse and follow TerraGroup's instructions yourself",
+              "effects": [
+                "Swipe the unactivated card at the Terminal intercom (achievement Easy Way), Prapor takes over",
+                "Pay Prapor 300,000,000 RUB (case given) or 500,000,000 RUB (case kept); kept case adds 72-hour tasks: 4 TerraGroup report folders from The Lab put on a drive, 50 kills on Streets, 4 PMC kills in one raid and survive - fail the window and hand over a Secure container Kappa (I Am Speed if done in time)",
+                "Receive Prapor's letter for the port checkpoint (re-buy 5,000,000 RUB, 2 per trader restock; JP wiki says 6,256,000)"
+              ],
+              "endingsStillPossible": ["survivor"],
+              "locks": ["Savior", "Debtor", "Fallen", "all of Kerman's later steps"]
+            }
+          ]
+        },
+        {
+          "id": "find-dirt-on-terragroup",
+          "prompt": "After the activated card is rejected at the intercom, Kerman asks you to find dirt on TerraGroup",
+          "options": [
+            {
+              "id": "agree",
+              "text": "Agree to collect evidence",
+              "effects": ["Evidence loop starts: hand 2 major evidence items to Kerman first"],
+              "endingsStillPossible": ["savior", "debtor"],
+              "locks": ["Fallen ending"]
+            },
+            {
+              "id": "refuse",
+              "text": "Refuse",
+              "effects": [
+                "Achievement Enough of Your Games!",
+                "Prapor route: (kept case) 50 electronics + Theta/Epsilon/Kappa container + 40 repair kits; then the case with dangerous cargo + $1,000,000 (Will It Blow?); Flash drive with Prapor's hash codes; Solar power 1; craft Reprogrammed RFID keycard with Prapor's hash codes"
+              ],
+              "endingsStillPossible": ["fallen"],
+              "locks": ["Savior", "Debtor"]
+            }
+          ]
+        },
+        {
+          "id": "continue-evidence",
+          "prompt": "After the first 2 major evidence items, Kerman asks you to keep going (point-of-no-return popup)",
+          "options": [
+            {
+              "id": "continue",
+              "text": "Keep exposing TerraGroup",
+              "effects": ["Must reach 8 of the 9 majors; then Alpha-1, Fence chain, BTR 0.4, Kerman hash codes"],
+              "endingsStillPossible": ["savior"],
+              "locks": ["Debtor ending"]
+            },
+            {
+              "id": "stop",
+              "text": "Stop cooperating and look for another way out",
+              "effects": ["Achievement U-Turn", "Lightkeeper's escape chain: topographic intel, 30 Woods PMC kills, 100 dogtags, 6 Sacred Amulets; no cash payment"],
+              "endingsStillPossible": ["debtor"],
+              "locks": ["Savior ending"]
+            }
+          ]
+        },
+        {
+          "id": "btr-vs-skier",
+          "prompt": "Not part of the chapter itself: BTR Driver's 'The Price of Independence' vs Skier's 'Choose Your Friends Wisely' (both unlock after 'Discombobulate')",
+          "options": [
+            {
+              "id": "price-of-independence",
+              "text": "Complete BTR Driver's The Price of Independence",
+              "effects": ["+0.5 BTR Driver standing (needed 0.4 for Savior)", "Fails Skier's Choose Your Friends Wisely, Route Deviation, Key Partner, Hindsight 20/20, The Higher They Fly, Killer Argument (tarkov.dev fail conditions)"],
+              "endingsStillPossible": ["savior", "fallen", "debtor", "survivor"],
+              "locks": ["Skier: Choose Your Friends Wisely and the related Skier tasks"]
+            },
+            {
+              "id": "choose-your-friends-wisely",
+              "text": "Complete Skier's Choose Your Friends Wisely",
+              "effects": ["Fails The Price of Independence -> BTR 0.4 unreachable", "Accepting it is recoverable; completing it is not"],
+              "endingsStillPossible": ["fallen", "debtor", "survivor"],
+              "locks": ["Savior ending (permanently for this profile)", "BTR Driver: The Price of Independence"]
+            }
+          ]
+        }
+      ],
+      "links": [
+        "https://tarkov-crossroads.pages.dev/chapter/the-ticket/",
+        "https://tarkov-crossroads.pages.dev/lockouts/",
+        "https://timesaver.gg/blog/tarkov-the-ticket-quest-guide",
+        "https://wikiwiki.jp/eft/%E3%82%B9%E3%83%88%E3%83%BC%E3%83%AA%E3%83%BC%E3%82%BF%E3%82%B9%E3%82%AF/The%20Ticket",
+        "https://gaming-st.com/pc-games/tarkov-clear-condition-ending-requirements/",
+        "https://tarkov.help/ru/quest/bilet-kerman"
+      ]
+    },
+    {
+      "id": "batya",
+      "name": "Batya",
+      "order": 4,
+      "type": "investigation",
+      "achievement": "This Is All (Not) Coincidence (Find out what happened to a certain BEAR squad)",
+      "endings": ["savior", "debtor"],
+      "optionalFor": ["debtor"],
+      "optional": false,
+      "endingRole": "Yields 1 major evidence item (Agent network deployment report). Savior needs 8 of 9 majors, so this can be the one you skip; Debtor needs any 2. Not needed for Fallen or Survivor.",
+      "unlock": "Self-started, no trader or level gate stated. Visit a BEAR outpost (Customs Stronghold 2F crate/AGS; Woods rock above the USEC camp; Shoreline tank behind the resort; Reserve top of the white dome) or pick up the Bogatyrs patch (Customs cabin/trailer SW of the new gas station, under the pillow; Woods dead PMC by the BRDM at Prapor's convoy; Reserve radar-station roof; Lighthouse BEAR camp tree stump) and open it from quest inventory. Midway it needs Intelligence Center 3 and Lightkeeper access.",
+      "giver": "No trader (Handbook story chapter). Contacts: Jaeger (or Prapor and Therapist - sources differ), Lightkeeper, Voevoda by Intelligence Center radio, Prapor (interrogation).",
+      "objectives": [
+        "Find traces of the BEAR squad and get the Bogatyrs patch; ask the traders about the Bogatyr squad",
+        "Ryabina outpost (Woods ridge near the sawmill; one source says Lighthouse): Hostage evacuation report from Voevoda, Strelets' amulet",
+        "Gnezdo outpost (Interchange, tent on the hill behind the mall): tape, reports, first code note, Moreman's file",
+        "Carousel outpost (Interchange, inside IDEA by the food court): Voevoda's audio recorder, Taran's postcard, personal files",
+        "Ambush site (Woods, grave north of ZB-016): Moreman's dogtag, Moreman's phone, second code note",
+        "Craft the tapes from Moreman's phone at Workbench 1 (~12 h)",
+        "Build Intelligence Center 3; contact the squad by radio (freq 35.70)",
+        "Gain/keep Lightkeeper access; hand the 5 Bogatyr items to Lightkeeper; wait 12-24 h for Voevoda",
+        "Skills: Strength 15, Stress Resistance 10, Assault Rifles 10, Light Machine Guns 5",
+        "Kill 4 PMCs without dying; kill 15 targets of any type without dying",
+        "Contact Voevoda again; find the Note mentioning Prapor at the Lighthouse BEAR camp; interrogate Prapor (dialogue, no branch)",
+        "Find Voevoda's photo with a cultist mark (Shoreline island house) and the Note mentioning General (Woods cult circle or Customs Dorm 314)",
+        "Talk to Lightkeeper; after 12-24 h take the Agent network deployment report from Lightkeeper's locked area (red crate)"
+      ],
+      "maps": ["Customs", "Woods", "Reserve", "Shoreline", "Lighthouse", "Interchange"],
+      "items": [
+        {"name": "Bogatyrs patch", "count": 1, "fir": true, "note": "Quest item, to Lightkeeper."},
+        {"name": "Moreman's dogtag", "count": 1, "fir": true, "note": "Quest item, to Lightkeeper."},
+        {"name": "Strelets' amulet", "count": 1, "fir": true, "note": "Quest item, to Lightkeeper."},
+        {"name": "Taran's postcard", "count": 1, "fir": true, "note": "Quest item, to Lightkeeper."},
+        {"name": "Voevoda's audio recorder", "count": 1, "fir": true, "note": "Quest item, to Lightkeeper."},
+        {"name": "Moreman's phone", "count": 1, "fir": true, "note": "Used in the Workbench 1 tape craft."},
+        {"name": "Digital secure DSP radio transmitter", "count": 1, "fir": null, "note": "Encoded version from Mechanic's 'To the Light' chain; needed to approach Lightkeeper."},
+        {"name": "Dorm room 314 marked key", "count": 1, "fir": false, "note": "Optional, only for the Customs spawn of the General note."}
+      ],
+      "rewards": ["MAJOR evidence: Agent network deployment report", "Achievement This Is All (Not) Coincidence", "+144,000 XP (tarkov.help; chapter XP added in 1.1.0.0)"],
+      "decisions": [
+        {
+          "id": "batya-lightkeeper-standing",
+          "prompt": "Ongoing condition, not a dialogue: keep Lightkeeper access (don't attack Zryachiy, his followers, or PMCs carrying a signed DSP transmitter)",
+          "options": [
+            {"id": "keep-access", "text": "Keep Lightkeeper access", "effects": ["Batya can be finished; you get the report"], "endingsStillPossible": ["savior", "fallen", "debtor", "survivor"], "locks": []},
+            {"id": "lose-access", "text": "Lose Lightkeeper access", "effects": ["Cannot hand in the items or get the report", "Reportedly breaks Lightkeeper for the rest of the wipe"], "endingsStillPossible": ["savior", "fallen", "debtor", "survivor"], "locks": ["Batya major evidence (Savior then needs every other major)", "Debtor route (needs Lightkeeper)", "The Ticket's reclaim-case steps if you gave Prapor the case"]}
+          ]
+        }
+      ],
+      "links": ["https://wikiwiki.jp/eft/%E3%82%B9%E3%83%88%E3%83%BC%E3%83%AA%E3%83%BC%E3%82%BF%E3%82%B9%E3%82%AF/Batya", "https://tarkov-crossroads.pages.dev/chapter/batya/step/0/", "https://tarkov.help/en/quest/batya", "https://thegameslayer.com/guides/all-outpost-item-locations-in-batya-quest-tarkov-1-0/", "https://www.alucare.fr/wiki/escape-from-tarkov/quetes/batya/"],
+      "notes": ["Ryabina outpost: Woods (wikiwiki, alucare, thegameslayer) vs Lighthouse (crossroads).", "First trader asked: Jaeger (wikiwiki) vs Prapor+Therapist (crossroads).", "tarkov.help (possibly pre-1.1.5) says Network Provider - Part 1 is required; since 1.1.5.0 Lightkeeper access comes from 'To the Light'.", "tarkovforge's Batya page did not render."]
+    },
+    {
+      "id": "accidental-witness",
+      "name": "Accidental Witness",
+      "order": 5,
+      "type": "investigation",
+      "achievement": "Pay Your Debt (Learn what happened to Kozlov)",
+      "endings": ["savior", "debtor"],
+      "optionalFor": ["debtor"],
+      "optional": false,
+      "endingRole": "Yields 1 major evidence item (Audio tape with incriminating evidence). Skippable for Savior only if all other 8 majors are delivered; counts toward Debtor's 2.",
+      "unlock": "Walk up to the white car covered in spray-painted threats in the Customs dorms parking lot (between the 2- and 3-story dorms). No level or chapter prerequisite stated.",
+      "giver": "No trader (Handbook story chapter). Contacts: Skier (main), Ragman.",
+      "objectives": [
+        "Customs: find the car, then Kozlov's room (Dorm room 110, 2-story dorm 1F); read the Note for Kozlov on the door",
+        "Open room 110 and read the Letter from Kozlov's room",
+        "Ask Skier about Anastasia",
+        "Streets: enter Skier's accomplice's apartment (Zmeisky 3, apt 7, backyard entrance), read 4 documents (incl. FSB report); survive and extract",
+        "Report to Skier, then talk to Ragman",
+        "Streets: Anastasia's apartment (Chekannaya 13, apt 7, 2F), then the building mailbox (Letter from the mailbox)",
+        "Customs: courier Pasha's ambush spot by the 2-story dorms (envelope by the bicycle)",
+        "Talk to Skier; Customs: open Reshala's bunkhouse and read 3 notes (Letter from Reshala's bunkhouse)",
+        "Shoreline: Kozlov's hideout (west village house, door blown off, shovel outside); take and LISTEN to the Audio tape with incriminating evidence (planter under the shovel)"
+      ],
+      "maps": ["Customs", "Streets of Tarkov", "Shoreline"],
+      "items": [
+        {"name": "Dorm room 110 key", "count": 1, "fir": false, "note": "Bring; opens a door."},
+        {"name": "Zmeisky 3 apartment key", "count": 1, "fir": false, "note": "Bring (tarkovforge chapter guide; its key page says no quest uses it - conflict)."},
+        {"name": "Reshala's bunkhouse key", "count": 1, "fir": false, "note": "Bring. Drops from Reshala; on flea."},
+        {"name": "Audio recorder", "count": 1, "fir": false, "note": "Optional, to play the tape in raid."},
+        {"name": "Audio tape with incriminating evidence", "count": 1, "fir": true, "note": "Major evidence; keep it in stash, do not sell."}
+      ],
+      "rewards": ["MAJOR evidence: Audio tape with incriminating evidence", "Achievement Pay Your Debt", "+64,000 XP (tarkov.help)"],
+      "decisions": [],
+      "links": ["https://tarkovforge.com/story-guide/accidental-witness", "https://wikiwiki.jp/eft/%E3%82%B9%E3%83%88%E3%83%BC%E3%83%AA%E3%83%BC%E3%82%BF%E3%82%B9%E3%82%AF/Accidental%20Witness", "https://tarkov-crossroads.pages.dev/chapter/witness/step/9/", "https://tarkov.help/en/quest/accidental-witness"],
+      "notes": ["No decision point in any source.", "Whether the tape must be listened to (tarkovforge, crossroads) or only picked up (alucare) - assume listen."]
+    },
+    {
+      "id": "blue-fire",
+      "name": "Blue Fire",
+      "order": 6,
+      "type": "investigation",
+      "achievement": "Inferno (Learn everything about the Blue Fire); optional Better Served (Refuse to sell TerraGroup technology)",
+      "endings": ["savior", "debtor"],
+      "optionalFor": ["debtor"],
+      "optional": false,
+      "endingRole": "Yields 1 major evidence item (Item #1156 specification). Skippable for Savior only if all other 8 majors are delivered; counts toward Debtor's 2. Its Lab hacking-device step is shared with Boreas.",
+      "unlock": "Pick up and read the EMERCOM leaflet (Woods EMERCOM camp green container; Interchange tents by Path to River and on the highway; ULTRA EMERCOM medical unit 1F) or the note by Item #1156 in The Labyrinth. Mechanic must be unlocked.",
+      "giver": "No trader (Handbook story chapter). Contact: Mechanic.",
+      "objectives": [
+        "Read the EMERCOM leaflet; talk to Mechanic about the EMP blast",
+        "Streets: get the Unknown device fragment - LexOs dealership 2F closed section (Car dealership closed section key) or Chekannaya 13 marked room flower pot (Mysterious room marked key)",
+        "Show/hand the fragment to Mechanic; he mails the Local network hacking device",
+        "The Lab: plant the hacking device in the 1F server room by the Black keycard room (~60 s); auto-completes if already done in Boreas",
+        "Talk to Mechanic; DECISION: sell the fragment to him or keep it",
+        "Find the Note mentioning Item #1156 (Ground Zero TerraGroup science office no. 4, Lighthouse blue chalet bookshelf, or a Lab office desk)",
+        "Streets: listen to the 3 Rus Post audio tapes in the post office; take the Rus Post car key by the van and open the van",
+        "Read the Item #1156 specification (chapter complete)"
+      ],
+      "maps": ["Woods", "Interchange", "The Labyrinth", "Streets of Tarkov", "The Lab", "Ground Zero", "Lighthouse"],
+      "items": [
+        {"name": "EMERCOM leaflet", "count": 1, "fir": true, "note": "Start trigger (read it)."},
+        {"name": "Unknown device fragment", "count": 1, "fir": true, "note": "'Item 1156 fragment'; sold or kept at the decision."},
+        {"name": "Local network hacking device", "count": 1, "fir": false, "note": "Mailed by Mechanic; same device as Boreas."},
+        {"name": "Car dealership closed section key", "count": 1, "fir": false, "note": "One of two fragment routes."},
+        {"name": "Mysterious room marked key", "count": 1, "fir": false, "note": "Other fragment route."},
+        {"name": "TerraGroup Labs access keycard", "count": 1, "fir": false, "note": "Lab entry."},
+        {"name": "TerraGroup science office key", "count": 1, "fir": false, "note": "Only for the Ground Zero note spawn."},
+        {"name": "Audio recorder", "count": 1, "fir": false, "note": "To play the tapes."},
+        {"name": "Item #1156 specification", "count": 1, "fir": true, "note": "Major evidence; keep in stash."}
+      ],
+      "rewards": ["MAJOR evidence: Item #1156 specification", "Achievement Inferno", "Sell fragment: 1,500,000 RUB (1,575,000 with Intelligence Center 1; 1,725,000 with IC 2/3)", "Keep fragment: achievement Better Served", "+100,000 XP (tarkov.help)"],
+      "decisions": [
+        {
+          "id": "item-1156-fragment",
+          "prompt": "Sell the Unknown device fragment (Item 1156 fragment) to Mechanic, or keep it",
+          "options": [
+            {"id": "sell-to-mechanic", "text": "Hand it to Mechanic", "effects": ["+1,500,000 RUB (more with higher Intelligence Center)", "The 'keep the fragment' objective fails", "Chapter continues"], "endingsStillPossible": ["savior", "fallen", "debtor", "survivor"], "locks": ["Achievement Better Served", "DISPUTED (tarkov-crossroads only, self-contradicting): voids the Item #1156 specification as evidence - would use up Savior's one allowed miss"]},
+            {"id": "keep", "text": "Keep it", "effects": ["Achievement Better Served", "No money", "Chapter continues"], "endingsStillPossible": ["savior", "fallen", "debtor", "survivor"], "locks": []}
+          ]
+        }
+      ],
+      "links": ["https://tarkovforge.com/story-guide/blue-fire", "https://wikiwiki.jp/eft/%E3%82%B9%E3%83%88%E3%83%BC%E3%83%AA%E3%83%BC%E3%82%BF%E3%82%B9%E3%82%AF/Blue%20Fire", "https://tarkov-crossroads.pages.dev/chapter/bluefire/step/5/", "https://tarkov.help/en/quest/blue-fire", "https://www.tarkovhead.com/en/quest/regular/blue-fire"],
+      "notes": ["Safe play for Savior: keep the fragment.", "Step order around 'hand the fragment to Mechanic' before the Lab differs between sources."]
+    },
+    {
+      "id": "boreas",
+      "name": "Boreas",
+      "order": 7,
+      "type": "investigation",
+      "achievement": "Cracks in the Ice; Part of the Ship, Part of the Crew",
+      "addedIn": "1.0.5.0 (2026-05-25), with the Icebreaker location (1-3 players, AI only)",
+      "endings": ["savior", "debtor"],
+      "optionalFor": ["debtor"],
+      "optional": false,
+      "endingRole": "Yields the 9th major evidence item (Icebreaker archive data). Before 1.0.5.0 there were only 8 majors and all were needed; now Savior needs 8 of 9. Counts toward Debtor's 2.",
+      "unlock": "Pick up a Paradigm Shipping poster in raid and extract with it (Ground Zero, Customs, Woods, Streets, Lighthouse; cannot go in the secure container; also on flea), or with Intelligence Center 3 answer the signal on the hideout radio.",
+      "giver": "No trader (Handbook story chapter). Contacts: Mechanic (main), Prapor, BTR Driver, Ragman ('Pay the Fare!'), the scientist on the ship.",
+      "objectives": [
+        "Ask Mechanic about TerraGroup, Paradigm Shipping and the signal",
+        "Woods: repair the equipment under the cell tower by the Scav bunker (Toolset); report to Mechanic",
+        "Lighthouse: take and read the Paradigm Shipping directive (north freight-yard warehouse desk); tell Mechanic about Boreas",
+        "Prapor transport: AMG-10 hydraulic fluid (quest version, Reserve: Black Bishop basement or parade-ground helicopter) plus extras depending on Falling Skies",
+        "BTR Driver transport tasks depending on your BTR history",
+        "Since 1.1.5.0: Sudak-Tudak marine repair kit (Ragman 'Pay the Fare!') in a special slot; hovercraft from the Shoreline or Lighthouse pier",
+        "Icebreaker: contact the scientist (level-1 intercom), get into the engine room, buy an SZ-1 explosive charge from Prapor (LL1) and blow the chained door on the engine-room roof",
+        "Level-5 code door: 312 (scientist) + 220 (Mechanic, after the Lab hacking device is planted - shared with Blue Fire) = 312220",
+        "Thaw the bridge hatch with the gas torch, reach the captain (bridge, level 9), get the Compartment C-1 keycard, take 3 Hard drive from compartment C-1",
+        "Hand Mechanic 3 Ultralink satellite communication module, 4 Memento Server RAM Module, 2 IBX Gigachad cryptographic processor (FIR)",
+        "Tell the scientist the captain is dead; BTR Driver evacuation ('Hangover': 20 kills on the ship, 5 respirators/gas masks, BNTI Kirasa-N + 2 class 5+ plates) - required or optional is disputed",
+        "Read the Icebreaker archive data that arrives by mail (Handbook) to finish"
+      ],
+      "maps": ["Woods", "Lighthouse", "Reserve", "Shoreline", "The Lab", "Icebreaker"],
+      "items": [
+        {"name": "Paradigm Shipping poster", "count": 1, "fir": true, "note": "Start trigger unless you use the IC3 radio."},
+        {"name": "Toolset", "count": 1, "fir": false, "note": "Used up by the tower repair."},
+        {"name": "AMG-10 hydraulic fluid", "count": 1, "fir": true, "note": "To Prapor; quest-item version only."},
+        {"name": "Military power filter", "count": 3, "fir": true, "when": {"decision": "armored-case", "options": ["keep-case"]}, "note": "Only if you KEPT the Falling Skies case."},
+        {"name": "7.62x54mm R BT gzh", "count": 200, "fir": null, "when": {"decision": "btr-vs-skier", "options": ["choose-your-friends-wisely"]}, "note": "Only if you completed Skier's Choose Your Friends Wisely."},
+        {"name": "Sudak-Tudak marine repair kit", "count": 1, "fir": false, "note": "Per trip since 1.1.5.0 (replaced the 400,000 RUB fare)."},
+        {"name": "SZ-1 explosive charge", "count": 1, "fir": false, "note": "Prapor LL1 after unlock."},
+        {"name": "Ultralink satellite communication module", "count": 3, "fir": true, "note": "To Mechanic."},
+        {"name": "Memento Server RAM Module", "count": 4, "fir": true, "note": "To Mechanic."},
+        {"name": "IBX Gigachad cryptographic processor", "count": 2, "fir": true, "note": "To Mechanic."},
+        {"name": "RSP-30 reactive signal cartridge (Green)", "count": 1, "fir": false, "note": "Ship extract (tarkov.help: green or yellow); plus ~2,500 EUR per player for the helicopter (wikiwiki: 2,400)."},
+        {"name": "Respirator", "count": 5, "fir": false, "note": "Hangover (BTR evacuation); respirators or gas masks."},
+        {"name": "BNTI Kirasa-N body armor", "count": 1, "fir": false, "note": "Hangover, plus 2 class 5+ plates."}
+      ],
+      "rewards": ["MAJOR evidence: Icebreaker archive data (the 9th)", "Achievements Cracks in the Ice; Part of the Ship, Part of the Crew", "Compartment C-3 keycard", "SZ-1 explosive charge at Prapor LL1", "Direct Icebreaker access after Hangover / Stick to It", "Side tasks: Oil Change, War Never Changes, A Wedge Between Us, Fresh Stock"],
+      "decisions": [
+        {
+          "id": "boreas-prapor-transport",
+          "prompt": "Prapor's transport price - set by your Falling Skies outcome, not chosen here",
+          "options": [
+            {"id": "case-given", "text": "You gave Prapor the case", "effects": ["AMG-10 hydraulic fluid only"], "endingsStillPossible": ["savior", "fallen", "debtor", "survivor"], "locks": []},
+            {"id": "case-kept", "text": "You kept the case", "effects": ["AMG-10 + 3 Military power filter (FIR)"], "endingsStillPossible": ["savior", "fallen", "debtor", "survivor"], "locks": []},
+            {"id": "falling-skies-unfinished", "text": "Falling Skies not finished", "effects": ["AMG-10 + 30 kills on Reserve + yellow flare at the Reserve-to-Woods transit"], "endingsStillPossible": ["savior", "fallen", "debtor", "survivor"], "locks": []}
+          ]
+        },
+        {
+          "id": "boreas-btr-transport",
+          "prompt": "BTR Driver's tasks - set by your BTR quest history, not chosen here",
+          "options": [
+            {"id": "price-of-independence", "text": "Completed The Price of Independence", "effects": ["Just talk to the Driver again"], "endingsStillPossible": ["savior", "fallen", "debtor", "survivor"], "locks": []},
+            {"id": "choose-your-friends-wisely", "text": "Completed Choose Your Friends Wisely", "effects": ["200 x 7.62x54mm R BT gzh, burn Skier's documents, 15 kills at smuggler bases"], "endingsStillPossible": ["fallen", "debtor", "survivor"], "locks": ["Savior was already lost by finishing that Skier quest"]},
+            {"id": "neither", "text": "Neither BTR quest done", "effects": ["10 kills at smuggler bases (Shoreline/Interchange)"], "endingsStillPossible": ["savior", "fallen", "debtor", "survivor"], "locks": []}
+          ]
+        }
+      ],
+      "links": ["https://tarkovforge.com/story-guide/boreas", "https://wikiwiki.jp/eft/%E3%82%B9%E3%83%88%E3%83%BC%E3%83%AA%E3%83%BC%E3%82%BF%E3%82%B9%E3%82%AF/Boreas", "https://tarkov.help/en/quest/boreas", "https://lfcarry.com/guides/tarkov-boreas-questline-guide", "https://store.steampowered.com/news/app/3932890/view/1833334318577081"],
+      "notes": ["wikiwiki: both Prapor AND BTR Driver transport parts are needed (not either/or).", "Disputed: whether Hangover is required; where the C-3 keycard comes from; exact name of the Lighthouse directive item.", "lfcarry says Boreas requires Falling Skies and the BTR Driver tasks."]
+    },
+    {
+      "id": "the-labyrinth",
+      "name": "The Labyrinth",
+      "order": 8,
+      "type": "investigation",
+      "achievement": "Theseus (Uncover the secret of The Labyrinth)",
+      "endings": ["savior", "debtor"],
+      "optionalFor": ["debtor"],
+      "optional": false,
+      "endingRole": "Yields 1 major evidence item (Labyrinth facility research report). Skippable for Savior only if all other 8 majors are delivered; counts toward Debtor's 2.",
+      "unlock": "Open the Knossos LLC facility key door in the Shoreline Health Resort west wing basement and reach THE LABYRINTH transit (exact trigger uncertain: walking up to the door vs reaching the transit; tarkovforge only says talk to Jaeger).",
+      "giver": "No trader (Handbook story chapter). Contact: Jaeger.",
+      "objectives": [
+        "Ask the traders about the underground facility (Jaeger is the lead)",
+        "Wait 12-24 h, talk to Jaeger; he mails 2 Labrys access keycard (more by Jaeger LL1 barter)",
+        "Enter The Labyrinth via the Shoreline west wing basement transit (Knossos LLC facility key + 1 Labrys access keycard per entry; insurance does not apply)",
+        "Escape your spawn chamber (hazard puzzle)",
+        "Optional minor evidence: BEAR squad traces (Leshy's orders, Leshy's diary), 5 lab staff notes",
+        "Open the observation room with the Observation room key (found in raid); listen to the tape under the dead scientist's hand",
+        "Hand the audio tape to Jaeger",
+        "Shoreline: find and read the Labyrinth facility research report (drain pipe by the pier)"
+      ],
+      "maps": ["Shoreline", "The Labyrinth"],
+      "items": [
+        {"name": "Knossos LLC facility key", "count": 1, "fir": null, "note": "Opens the transit door; not handed over."},
+        {"name": "Labrys access keycard", "count": 1, "fir": false, "note": "One per entry."},
+        {"name": "Observation room key", "count": 1, "fir": null, "note": "Found inside The Labyrinth."},
+        {"name": "Deceased scientist's audio tape", "count": 1, "fir": null, "note": "Quest item, to Jaeger (name as given by guides)."}
+      ],
+      "rewards": ["Jaeger: 500,000 RUB, Accuracy International AXMC .338 LM + 2 magazines + 2 .338 FMJ ammo packs", "MAJOR evidence: Labyrinth facility research report", "Achievement Theseus", "+160,000 XP (single source)"],
+      "decisions": [],
+      "links": ["https://tarkovforge.com/story-guide/the-labyrinth", "https://consolepcgaming.com/escape-from-tarkov-the-labyrinth-story-chapter-quest-guide/", "https://wikiwiki.jp/eft/%E3%82%B9%E3%83%88%E3%83%BC%E3%83%AA%E3%83%BC%E3%82%BF%E3%82%B9%E3%82%AF/The%20Labyrinth", "https://tarkov.aquapado.com/guide/en/story/the-labyrinth/"],
+      "notes": ["1.1.5.0 cut Labyrinth XP; 1.2.0.0 added PMC bots to The Labyrinth; no objective changes found up to 1.3.5."]
+    },
+    {
+      "id": "the-unheard",
+      "name": "The Unheard",
+      "order": 9,
+      "type": "investigation",
+      "achievement": "Trail of Breadcrumbs (Find traces of a mysterious organization in Tarkov)",
+      "endings": ["savior", "debtor"],
+      "optional": false,
+      "endingRole": "Yields 2 major evidence items (Fuel catalyst test report, Document mentioning the Warden) - so it is MANDATORY for Savior (8 of 9 cannot be reached without it). Counts toward Debtor's 2 on its own.",
+      "unlock": "Pick up AND read the Note with ramblings about the Purification (Streets TerraGroup security post surveillance room or TerraGroup office cabinet; Ground Zero TerraGroup main building office no. 4, 2F - level 21+ Ground Zero, needs TerraGroup science office key). Spawn not guaranteed.",
+      "giver": "No trader (Handbook story chapter). Contact: Mechanic; Kerman can step in at the Elektronik stage.",
+      "objectives": [
+        "Read the Purification note",
+        "The Lab: read the enterprise-interactions document (1F near the dome) and the Cargo transport fax (office O23)",
+        "Factory: read the transport log on a yellow barrel by the floor hole",
+        "Streets: take the Hard drive from Rzhevsky's car near the LexOs dealership",
+        "Craft the Hard drive printout (Intelligence Center 1) and read Rzhevsky's transcript",
+        "Factory: open the TerraGroup storage room (by Camera Bunker Door extract) with a TerraGroup storage room keycard; read the Fuel catalyst test report and the burnt document",
+        "The Lab: A.P. whiteboard (O23 or R22); listen to both A.P. meeting tapes in the lecture room",
+        "Shoreline: Health Resort east wing room 305 - Sliderkey flash drive marked with A.P. (laptop) and TerraGroup corporate apartment key (nightstand)",
+        "Craft the Decrypted Sliderkey flash drive marked with A.P. (Intelligence Center 1)",
+        "Ask Mechanic for help; hand him 5,000,000 RUB and the decrypted A.P. flash drive",
+        "Wait for Elektronik (6-12 h via Mechanic; ~90 min via Kerman if already in contact)",
+        "Craft the Reprogrammed keycard for A.P.'s apartment lock - the GREEN one",
+        "Streets: Cardinal complex apartment 1 (2F) - corporate apartment key, then the hidden room with the green keycard; read 4 documents incl. Order from TerraGroup Worldwide headquarters, Copy of report for TG Worldwide, Document mentioning the Warden"
+      ],
+      "maps": ["Streets of Tarkov", "Ground Zero", "The Lab", "Factory", "Shoreline"],
+      "items": [
+        {"name": "Roubles", "count": 5000000, "fir": false, "note": "To Mechanic (bug fixed in 1.0.4.0)."},
+        {"name": "Decrypted Sliderkey flash drive marked with A.P.", "count": 1, "fir": null, "note": "Quest item, to Mechanic with the money."},
+        {"name": "TerraGroup storage room keycard", "count": 1, "fir": false, "note": "Factory door."},
+        {"name": "TerraGroup Labs access keycard", "count": 2, "fir": false, "note": "Two Lab trips."},
+        {"name": "TerraGroup science office key", "count": 1, "fir": false, "note": "Only for the Ground Zero start note."},
+        {"name": "Printer paper", "count": 1, "fir": false, "note": "Hard drive printout craft, with 3 Printed circuit board and 2 PC CPU (5.5 h)."},
+        {"name": "RAM", "count": 3, "fir": false, "note": "Decrypt craft, with 3 CPU fan and 1 Virtex programmable processor (craft time disputed: 5.5-12 h)."},
+        {"name": "TerraGroup Labs keycard (Green)", "count": 1, "fir": false, "note": "Consumed by the green apartment keycard craft, with 1 TerraGroup \"Blue Folders\" materials and a UHF RFID Reader (tool)."}
+      ],
+      "rewards": ["MAJOR evidence x2: Fuel catalyst test report; Document mentioning the Warden", "Achievement Trail of Breadcrumbs", "+128,000 XP"],
+      "decisions": [
+        {
+          "id": "unheard-keycard-color",
+          "prompt": "Which Reprogrammed keycard for A.P.'s apartment lock to craft (Green / Blue / Red)",
+          "options": [
+            {"id": "green", "text": "Green", "effects": ["Opens A.P.'s hidden room; chapter continues"], "endingsStillPossible": ["savior", "fallen", "debtor", "survivor"], "locks": []},
+            {"id": "blue-or-red", "text": "Blue or Red", "effects": ["Does not open the room; consumed Labs keycard and Blue Folders are wasted - recraft Green"], "endingsStillPossible": ["savior", "fallen", "debtor", "survivor"], "locks": []}
+          ]
+        }
+      ],
+      "links": ["https://tarkovforge.com/story-guide/the-unheard", "https://tarkov.help/en/quest/the-unheard", "https://tarkov.aquapado.com/guide/en/story/the-unheard/", "https://tarkov101.com/the-unheard"],
+      "notes": ["The 5M payment cannot be skipped.", "tarkov.help alone lists Document mentioning the Warden as minor; 5 other sources say major."]
+    },
+    {
+      "id": "they-are-already-here",
+      "name": "They Are Already Here",
+      "order": 10,
+      "type": "investigation",
+      "achievement": "Through Another's Eyes (Discover what the cultists were really after); When the Light Fades (Free Tarkov from the priests' eyes)",
+      "endings": ["savior", "debtor"],
+      "optionalFor": ["debtor"],
+      "optional": false,
+      "endingRole": "Yields 1 major evidence item (ARRS system specifications) - only if you press the ARRS button before taking the drive. Skippable for Savior only if all other 8 majors are delivered (Kerman reportedly offers a second chance). Counts toward Debtor's 2.",
+      "unlock": "Pick up AND read the Note about the Eye of the World (Customs Dorm 314; Reserve RB-BK / RB-VO / RB-PKPM; Woods north abandoned village candle circle; Shoreline island house - last two need no key).",
+      "giver": "No trader (Handbook story chapter). Contact: Mechanic.",
+      "objectives": [
+        "Read the Eye of the World note",
+        "Lighthouse cultist torture house: listen to Cult victim audio tape #2 (needs an audio recorder); get the Cult victim's apartment key",
+        "Streets: old apartment building behind Klimov mall, apt 5 - read the Book of the Arrival and the Note on preparations for the Arrival; take Cult victim audio tape #1",
+        "Ask Mechanic about the Eye of the World",
+        "Kill 1 Cultist priest at night (Factory, Customs, Woods, Shoreline or Ground Zero; was 3 before 1.0.4.0)",
+        "Read the Cultist priest's note in one marked room (Customs Dorm 314, Streets abandoned factory 3F, or Reserve RB-BK/RB-PKPM/RB-VO); spawns only after the priest kill",
+        "Lighthouse blue chalet: read the note on the balcony; take the Station 14-4 KORD Arshavin K. pass (Damaged) from the ATV",
+        "Woods: read the Newspaper clipping from the cultists' house (day raid)",
+        "Shoreline: read the Programmer's note; repair the Sordi tower (Toolset)",
+        "Ask Mechanic about Station 14-4 KORD; craft Station 14-4 KORD Arshavin K. pass (Restored) at Intelligence Center 1 (3.5 h, keep power on)",
+        "Interchange raid 1: power-station basement - swipe the pass, restore power, turn on cooling, install a Secure Flash drive, take and listen to the tape from the safe, extract",
+        "Interchange raid 2: read the ARRS station mechanic's notes, restore power, PRESS THE BUTTON UNDER THE TABLE FIRST, then take the Flash drive for ARRS station and extract",
+        "Hand the Flash drive for ARRS station to Mechanic; read ARRS system specifications in the Handbook"
+      ],
+      "maps": ["Customs", "Reserve", "Woods", "Shoreline", "Lighthouse", "Streets of Tarkov", "Interchange", "Factory", "Ground Zero"],
+      "items": [
+        {"name": "Flash drive for ARRS station", "count": 1, "fir": null, "note": "Quest item, to Mechanic."},
+        {"name": "Toolset", "count": 1, "fir": null, "note": "Sordi tower repair."},
+        {"name": "Secure Flash drive", "count": 1, "fir": null, "note": "Installed on Interchange; bring a spare."},
+        {"name": "Military flash drive", "count": 1, "fir": false, "note": "Restored-pass craft input, with 1 Secure Flash drive and 1 VPX Flash Storage Module plus the damaged pass."},
+        {"name": "Audio recorder", "count": 1, "fir": false, "note": "To play tapes in raid."},
+        {"name": "Dorm room 314 marked key / RB-BK / RB-VO / RB-PKPM marked key", "count": 1, "fir": false, "note": "Only the one matching the room you use."}
+      ],
+      "rewards": ["MAJOR evidence: ARRS system specifications (Handbook document)", "Achievements Through Another's Eyes, When the Light Fades", "+128,000 XP; no money or items"],
+      "decisions": [
+        {
+          "id": "taah-arrs-order",
+          "prompt": "Interchange raid 2: press the backup/reset button under the table before taking the ARRS flash drive, or take the drive first",
+          "options": [
+            {"id": "button-first", "text": "Press the button, then take the drive", "effects": ["ARRS system specifications (major evidence)", "Achievement When the Light Fades"], "endingsStillPossible": ["savior", "fallen", "debtor", "survivor"], "locks": []},
+            {"id": "drive-first", "text": "Take the drive without pressing the button", "effects": ["ARRS system specifications missed", "Kerman later offers a 'second chance' objective (wording unverified; reported buggy; tarkov.help says the second chance is completing Boreas)"], "endingsStillPossible": ["savior", "fallen", "debtor", "survivor"], "locks": ["Savior then needs every other major (or a working second chance)"]}
+          ]
+        }
+      ],
+      "links": ["https://tarkovforge.com/story-guide/they-are-already-here", "https://timesaver.gg/blog/tarkov-they-are-already-here-guide", "https://tarkov.help/en/quest/they-are-already-here", "https://tarkovindex.com/main-story/they-are-already-here", "https://tarkov-crossroads.pages.dev/lockouts/"],
+      "notes": ["1.0.2.5 fixed priest-kill progress resetting; 1.0.4.0 cut priest kills to 1.", "Priest window: 22:00-07:00 (timesaver) vs 23:00-05:00 (tarkov.help)."]
+    }
+  ],
+  "majorEvidence": [
+    {"name": "Audio tape with incriminating evidence", "fromChapter": "accidental-witness"},
+    {"name": "Agent network deployment report", "fromChapter": "batya"},
+    {"name": "Item #1156 specification", "fromChapter": "blue-fire"},
+    {"name": "Icebreaker archive data", "fromChapter": "boreas"},
+    {"name": "Labyrinth facility research report", "fromChapter": "the-labyrinth"},
+    {"name": "Fuel catalyst test report", "fromChapter": "the-unheard"},
+    {"name": "Document mentioning the Warden", "fromChapter": "the-unheard"},
+    {"name": "ARRS system specifications", "fromChapter": "they-are-already-here"},
+    {"name": "Transcript of conversation with Ms. A.", "fromChapter": null, "how": "Streets, Cardinal apartment 2 (2F) bedroom: Cardinal apartment key, slide the painting, TerraGroup Labs keycard (Black) on the reader (no charge used), wall safe. The Cardinal apartment key spawns in Kruglov's safe."}
+  ],
+  "minorEvidence": {"count": 36, "effect": "Achievement Little Triumphs only, no story effect", "source": "https://wikiwiki.jp/eft/%E3%82%B9%E3%83%88%E3%83%BC%E3%83%AA%E3%83%BC%E3%82%BF%E3%82%B9%E3%82%AF/The%20Ticket"},
+  "endings": [
+    {
+      "id": "savior",
+      "name": "Savior",
+      "achievement": "Savior - Escape from Tarkov to save the humanity",
+      "summary": "Accept Kerman, agree to dig dirt, hand him 8 of 9 major TerraGroup evidence items, carry the Alpha-1 evidence container out through Terminal. Hardest route; canon 'good' ending.",
+      "requirements": [
+        "Tour, Falling Skies (either case choice), The Ticket",
+        "Accept Mr. Kerman's offer; agree to find dirt on TerraGroup; continue after the first 2 major evidence items",
+        "8 of the 9 major TerraGroup evidence items (investigation chapters + the Ms. A transcript; one can be missed). The Unheard gives 2, so it is mandatory; Batya, Accidental Witness, Blue Fire, Boreas, The Labyrinth, They Are Already Here are all needed except at most one of them (or skip the Ms. A transcript instead)",
+        "40 Physical Bitcoin to Mechanic (Elektronik's key)",
+        "Hideout: Intelligence Center 3, Solar power 1 (Solar power needs an Advanced current converter), Workbench 1",
+        "Fence standing above 4.0, kept above 4.0 until his chain is done; Fence's assignments (PvP: co-op extract with Scavs at Woods 'Friendship Bridge' and Reserve 'Scav Lands' without killing Scavs/Goons; PvE: 5 PMC kills in one raid without killing Scavs on Interchange and on Shoreline)",
+        "BTR Driver standing 0.4 - in practice only via BTR Driver's 'The Price of Independence' (needs Mechanic 'A Helping Hand', Prapor 'Half-Empty' + 'Stick in the Wheel', BTR 'Battery Change', 'Protect the Sky', 'Discombobulate')",
+        "Do NOT complete Skier's 'Choose Your Friends Wisely'",
+        "If the case went to Prapor in Falling Skies: Lightkeeper access (Mechanic's 'To the Light' chain since 1.1.5.0) to get the case back",
+        "Do not harm Lightkeeper's people (Zryachiy, his followers, PMCs carrying a signed DSP transmitter) - breaks Lightkeeper",
+        "No Kappa and no fixed PMC level requirement found (levels come indirectly via hideout/trader gates)"
+      ],
+      "choices": [
+        {"decision": "kerman-offer", "option": "accept"},
+        {"decision": "find-dirt-on-terragroup", "option": "agree"},
+        {"decision": "continue-evidence", "option": "continue"},
+        {"decision": "btr-vs-skier", "option": "price-of-independence"}
+      ],
+      "finalSteps": [
+        "Receive Secure container Alpha-1 with TerraGroup evidence from Kerman and the Flash drive with Mr. Kerman's hash codes from Fence",
+        "Craft Reprogrammed RFID keycard with Mr. Kerman's hash codes at the Intelligence Center (needs Solar power 1)",
+        "Shoreline raid, in-game 21:00-06:00: swipe the card at the Terminal guard-tower intercom, walk the left road with weapon lowered, transit to Terminal",
+        "Alpha-1 must be in task inventory / carried the whole raid",
+        "Terminal: armory key and gear, Black Division keycard, fuel-depot gate breach, pumping-station power + Pier door key, pier door (3-minute timer), extract on the Zubr boat"
+      ],
+      "items": [
+        {"name": "Major TerraGroup evidence items", "count": 8, "fir": null, "note": "Handed to Kerman. See the evidence list; the other hand-ins are listed under The Ticket."}
+      ],
+      "afterwards": [
+        "Rewards: $200,000 ($40,000 in PvE), 3x each of AS VAL MOD.4, PKP, M32A1, Mk-18, Saiga-12K, TKPD, THICC item + weapon cases, Money case, ammo; achievement Savior; dogtag, armband, poster ('For Humanity'), hideout styles, menu background ('Peaceful Sky')",
+        "Death in Terminal: you return to your pre-Terminal state; the access keycard is consumed (re-craft ~12 h); Alpha-1 is re-mailed",
+        "After a successful run you cannot re-run Terminal on that profile; to play another ending you must Prestige (or wait for a wipe). Choices cannot be undone",
+        "PvP Prestige 6 requires The Ticket to be completed (i.e. an ending); Prestige resets level, quests, hideout, stash and traders",
+        "Since 1.2.0.0 you can choose which earned ending is shown on your profile"
+      ],
+      "links": ["https://tarkovforge.com/story-guide/endings/savior", "https://gaming-st.com/pc-games/tarkov-clear-condition-ending-requirements/", "https://timesaver.gg/blog/tarkov-the-ticket-quest-guide", "https://tarkov-crossroads.pages.dev/lockouts/"]
+    },
+    {
+      "id": "debtor",
+      "name": "Debtor",
+      "achievement": "Debtor - Escape from Tarkov without ever escaping from yourself (also U-Turn)",
+      "summary": "Accept Kerman, agree to dig, hand in only 2 major evidence items, then quit and buy Lightkeeper's way out with a long PvP/collection grind.",
+      "requirements": [
+        "Tour, Falling Skies, The Ticket",
+        "Accept Mr. Kerman's offer; agree to find dirt; hand in exactly 2 major evidence items; refuse to continue",
+        "40 Physical Bitcoin to Mechanic (on the accept branch before the dirt question)",
+        "Hideout: Intelligence Center 3 per gaming-st (IC needed for the flash-drive craft); Workbench 1",
+        "Lightkeeper access and good standing (do not hurt Zryachiy/followers/transmitter carriers)",
+        "Ask all traders about a way out (Lightkeeper last); 5 Topographic survey maps -> Military flash drive to Lightkeeper; 30 PMC kills on Woods; 100 PMC dogtags; 6 Sacred Amulets stashed on Lightkeeper's island",
+        "No rouble payment"
+      ],
+      "choices": [
+        {"decision": "kerman-offer", "option": "accept"},
+        {"decision": "find-dirt-on-terragroup", "option": "agree"},
+        {"decision": "continue-evidence", "option": "stop"}
+      ],
+      "finalSteps": [
+        "Buy RFID keycard with unknown name from Lightkeeper for 1 TerraGroup \"Blue Folders\" materials (needs a free special slot)",
+        "Shoreline 21:00-06:00, swipe at the Terminal intercom, transit, finish Terminal, extract on the Zubr boat"
+      ],
+      "items": [
+        {"name": "Major TerraGroup evidence items", "count": 2, "fir": null, "note": "Handed to Kerman, then refuse to continue. The Unheard alone gives 2."},
+        {"name": "TerraGroup \"Blue Folders\" materials", "count": 1, "fir": false, "note": "Buys the RFID keycard with unknown name from Lightkeeper (again after each death on Terminal)."}
+      ],
+      "afterwards": [
+        "Rewards: EUR 120,000 (EUR 30,000 in PvE), SIG SPEAR 6.8, AA-12 Gen 2, RShG-2, AXMC .338, TRG M10 .338, M60E6, Plates case, THICC weapon case, ammo; dogtag, armband, poster ('Lighthouse'), menu background ('Storm Front')",
+        "On death: pre-Terminal state; card consumed; re-buy for 1 Blue Folders (reported limit: once per raid - unclear)",
+        "No Terminal re-run after success without Prestige"
+      ],
+      "links": ["https://tarkovforge.com/story-guide/endings/debtor", "https://wikiwiki.jp/eft/%E3%82%B9%E3%83%88%E3%83%BC%E3%83%AA%E3%83%BC%E3%82%BF%E3%82%B9%E3%82%AF/The%20Ticket", "https://gaming-st.com/pc-games/tarkov-clear-condition-ending-requirements/"]
+    },
+    {
+      "id": "fallen",
+      "name": "Fallen",
+      "achievement": "Fallen - Escape from Tarkov only to fall in the darkness (also Enough of Your Games!, Will It Blow?)",
+      "summary": "Accept Kerman but refuse to dig dirt on TerraGroup, then buy Prapor's hash codes with the dangerous cargo and $1,000,000.",
+      "requirements": [
+        "Tour, Falling Skies, The Ticket",
+        "Accept Mr. Kerman's offer; refuse to find dirt on TerraGroup",
+        "40 Physical Bitcoin to Mechanic (accept branch)",
+        "If you KEPT the case in Falling Skies: Prapor also wants 50 military/advanced electronics (not FIR), one Secure container Theta/Epsilon/Kappa, 40 repair kits (armor/weapon, any mix)",
+        "Hand Prapor the case with dangerous cargo and $1,000,000",
+        "Hideout: Solar power 1, Intelligence Center (craft)",
+        "Note: tarkovforge's summary table calls Fallen the 'default' if you stop progressing; its own Fallen page and other sources say not progressing gives NO ending - Fallen is an active route"
+      ],
+      "choices": [
+        {"decision": "kerman-offer", "option": "accept"},
+        {"decision": "find-dirt-on-terragroup", "option": "refuse"}
+      ],
+      "finalSteps": [
+        "Receive Flash drive with Prapor's hash codes; craft Reprogrammed RFID keycard with Prapor's hash codes at the Intelligence Center (inputs: flash drive and Activated Kruglov's RFID keycard as tools + Blank RFID keycard)",
+        "Shoreline 21:00-06:00, swipe at the Terminal intercom, transit, finish Terminal, extract on the Zubr boat"
+      ],
+      "items": [],
+      "afterwards": [
+        "Rewards: 10,000,000 RUB (3,000,000 in PvE) + Money case; dogtag, armband, hideout styles",
+        "On death: pre-Terminal state; card consumed; re-craft at the Intelligence Center",
+        "No Terminal re-run after success without Prestige"
+      ],
+      "links": ["https://tarkovforge.com/story-guide/endings/fallen", "https://gaming-st.com/pc-games/tarkov-clear-condition-ending-requirements/", "https://timesaver.gg/blog/tarkov-the-ticket-quest-guide"]
+    },
+    {
+      "id": "survivor",
+      "name": "Survivor",
+      "achievement": "Survivor - Escape from Tarkov no matter the cost (also Easy Way; I Am Speed if kept-case tasks done within 3 days)",
+      "summary": "Refuse Kerman, follow TerraGroup's card instructions, and pay Prapor a fortune for a letter to the port soldiers.",
+      "requirements": [
+        "Tour, Falling Skies, The Ticket",
+        "Refuse Mr. Kerman's offer",
+        "Pay Prapor 300,000,000 RUB (case given in Falling Skies) or 500,000,000 RUB (case kept)",
+        "Kept case only: within 72 hours - 4 TerraGroup report folders from The Lab put onto a drive for Prapor, 50 kills on Streets of Tarkov, 4 PMC kills in one raid and survive; miss the window -> hand over a Secure container Kappa",
+        "No 40 BTC, no evidence, no Lightkeeper needed"
+      ],
+      "choices": [
+        {"decision": "kerman-offer", "option": "refuse"}
+      ],
+      "finalSteps": [
+        "Receive Prapor's letter for the port checkpoint",
+        "Shoreline 21:00-06:00, use the Terminal intercom / call button with the letter, transit, finish Terminal, extract on the Zubr boat"
+      ],
+      "items": [],
+      "afterwards": [
+        "Rewards: no cash or gear - XP (192,000 per gaming-st) plus dogtag, armband, poster, hideout styles",
+        "On death: pre-Terminal state; letter consumed; re-buy from Prapor for 5,000,000 RUB, 2 per restock (JP wiki: 6,256,000)",
+        "No Terminal re-run after success without Prestige"
+      ],
+      "links": ["https://tarkovforge.com/story-guide/endings/survivor", "https://gaming-st.com/pc-games/tarkov-clear-condition-ending-requirements/", "https://timesaver.gg/blog/tarkov-the-ticket-quest-guide"]
+    }
+  ],
+  "questChoices": [
+    {"name": "The Price of Independence vs Choose Your Friends Wisely", "trader": "BTR Driver vs Skier", "options": ["The Price of Independence (BTR Driver)", "Choose Your Friends Wisely (Skier)"], "effect": "Each fails the other. Price of Independence also fails Skier's Route Deviation, Key Partner, Hindsight 20/20, The Higher They Fly, Killer Argument. Completing the Skier quest makes Savior impossible (BTR 0.4 unreachable). Quests added in 0.16 (Dec 2024); Savior link is 1.0."},
+    {"name": "Protect the Sky vs Simple Side Job", "trader": "BTR Driver vs Lightkeeper", "options": ["Protect the Sky", "Simple Side Job"], "effect": "Completing Protect the Sky fails Simple Side Job (0.16-era)."},
+    {"name": "Battery Change (two versions) / Order From Outside", "trader": "BTR Driver / Lightkeeper", "options": ["Battery Change", "alternative Battery Change"], "effect": "Completing Battery Change fails the other version and Lightkeeper's Order From Outside (0.16-era)."},
+    {"name": "Inevitable Response vs Swift Retribution", "trader": "BTR Driver", "options": ["Inevitable Response", "Swift Retribution"], "effect": "Completing Inevitable Response fails Swift Retribution (0.16-era)."},
+    {"name": "One Less Loose End vs A Healthy Alternative", "trader": "Peacekeeper vs Therapist", "options": ["One Less Loose End", "A Healthy Alternative"], "effect": "Each fails the other (pre-1.0)."},
+    {"name": "Chemical - Part 4 / Big Customer / Out of Curiosity", "trader": "Skier / Prapor / Therapist", "options": ["Chemical - Part 4", "Big Customer", "Out of Curiosity"], "effect": "Three-way exclusive (classic, pre-1.0)."},
+    {"name": "Supply Plans vs Kind of Sabotage", "trader": "Therapist vs Skier", "options": ["Supply Plans", "Kind of Sabotage"], "effect": "Each fails the other (classic, pre-1.0)."},
+    {"name": "A Difficult Choice vs The Huntsman Path - Sadist", "trader": "? vs Jaeger", "options": ["A Difficult Choice", "The Huntsman Path - Sadist"], "effect": "Completing A Difficult Choice fails Sadist (in tarkov.dev data; live status unverified)."},
+    {"name": "Decisions, Decisions / Between Two Fires / Surprise Gift [PVP ZONE]", "trader": "Ref / Fence / Lightkeeper", "options": ["Ref", "Fence", "Lightkeeper"], "effect": "Three-way exclusive (pre-1.0 Arena tasks)."},
+    {"name": "Final Stretch vs Consequences of Our Decisions (Season 1 KORD BREACH, seasonal characters only)", "trader": "Fence vs Mechanic", "options": ["Give the laptop to Fence", "Decrypt it for Mechanic"], "effect": "Mutually exclusive; only the Mechanic route gives 'Profit Over Principles'. Season ended 2026-12-07. Fan guides only."}
+  ],
+  "stashAccess": {
+    "officialWay": false,
+    "details": "No official BSG API, companion app or website stash/inventory view found as of Dec 2026. In-game profile viewing shows level, stats, achievements and current loadout, not stash. BSG's announced 'mobile' project is a separate game.",
+    "tarkovDevProfile": "tarkov.dev/players (via the community proxy player.tarkov.dev, not a BSG API) shows nickname, side, level, prestige, account type, play time, last active, ban check, equipped loadout incl. container contents, favourite items, raid/Arena stats, achievements with dates, skills and weapon mastery. No stash, hideout, quest progress or ending. The api.tarkov.dev GraphQL API is retired (HTTP 410 / 'Use JSON API'); data now comes from json.tarkov.dev/{regular|pve|...}/... which has no player endpoint.",
+    "links": [
+      "https://raw.githubusercontent.com/the-hideout/tarkov-dev/main/src/pages/player/index.jsx",
+      "https://raw.githubusercontent.com/the-hideout/tarkov-dev/main/src/modules/player-stats.mjs",
+      "https://json.tarkov.dev/endpoints",
+      "https://insider-gaming.com/tarkov-new-mobile-game-top-down-extraction-shooter/"
+    ]
+  },
+  "patchChanges": [
+    {"patch": "1.0.0.2", "date": "2025-12-01", "change": "Terminal map added; fixes for error 710 in story tasks and trader-interaction blockers", "source": "https://store.steampowered.com/news/app/3932890/view/1817483467044236"},
+    {"patch": "1.0.0.5", "date": "2025-12-11", "change": "Fixed a Batya task in PvE; fixed lock before the second Terminal cutscene", "source": "https://store.steampowered.com/news/app/3932890/view/1818752592123181"},
+    {"patch": "balance update", "date": "2025-12-18", "change": "Trader info waits -25% in Falling Skies, The Ticket, The Unheard, The Labyrinth, Batya; story hideout crafts 25% faster", "source": "https://store.steampowered.com/news/app/3932890/view/1819386365089857"},
+    {"patch": "1.0.1.0", "date": "2025-12-24", "change": "Story note text fixes; Terminal armory assault bot fix", "source": "https://store.steampowered.com/news/app/3932890/view/1819386365106437"},
+    {"patch": "silent (unverified)", "date": "~2026-01-03", "change": "Zubr boat reportedly cut to 1 seat", "source": "https://www.pcgamesn.com/escape-from-tarkov/terminal-ending-change"},
+    {"patch": "technical update", "date": "2026-01-14", "change": "Zubr seats: 3 PMCs = 3, 4 = 3-4, 5 = 4-5; groups can transit to Terminal together", "source": "https://store.steampowered.com/news/app/3932890/view/1821922921810232"},
+    {"patch": "1.0.2.0", "date": "2026-02-10", "change": "Prestige level requirement 55 -> 47", "source": "https://store.steampowered.com/news/app/3932890/view/1823825466507490"},
+    {"patch": "1.0.2.5", "date": "2026-03-05", "change": "They Are Already Here Priest-kill progress fix; Kerman contact-after-failed-search fix; Lightkeeper dialogue freeze (Armored case / RFID card) fix; Zubr timer always shown", "source": "https://store.steampowered.com/news/app/3932890/view/1826362059920738"},
+    {"patch": "1.0.4.0", "date": "2026-03-27", "change": "Tour: visit-several-times OR survive-once objectives; They Are Already Here: Priest kills needed cut to 1; story trader waits -40% and story hideout crafts 40% faster (explains 55 h vs 25 h case-opening figures); Mechanic money transfer fix in The Unheard; longer Shoreline->Terminal transit window; Kerman error 228 fix", "source": "https://store.steampowered.com/news/app/3932890/view/1828441623104815"},
+    {"patch": "technical (unverified)", "date": "~2026-04-04", "change": "Kerman re-issues the evidence container after death on Terminal", "source": "https://ixbt.games/en/news/2026/04/04/v-escape-from-tarkov-ispravili-peredacu-predmetov-i-interfeis-ubezishha.html"},
+    {"patch": "1.0.4.5", "date": "2026-04-20", "change": "Labyrinth softlock fix", "source": "https://store.steampowered.com/news/app/3932890/view/1830163047265808"},
+    {"patch": "1.0.5.0", "date": "2026-05-25", "change": "Icebreaker location + Boreas story chapter added (1-3 players, no random matchmaking)", "source": "https://store.steampowered.com/news/app/3932890/view/1833334318577081"},
+    {"patch": "1.1.0.0", "date": "2026-08-03", "change": "XP rewards for story chapters; Seasons + Season 1 KORD BREACH (seasonal characters)", "source": "https://store.steampowered.com/news/app/3932890/view/1839676055896016"},
+    {"patch": "1.1.5.0", "date": "2026-09-08", "change": "Prapor's men's camp on Lighthouse moved; Lightkeeper unlock reworked (Lighthouse access via Tour, LL3 with all traders except Fence and Ref, then ask Mechanic -> 'To the Light'); Marked Room moved off the Lighthouse peninsula; Icebreaker access now a one-time Sudak-Tudak marine repair kit (Ragman 'Pay the Fare!'), reachable from Shoreline and Lighthouse", "source": "https://store.steampowered.com/news/app/3932890/view/1842846814455578"},
+    {"patch": "1.2.0.0", "date": "2026-10-06", "change": "PvE Prestige (storyline required at higher levels); choose which ending shows on the profile; Terminal starting-area fix", "source": "https://store.steampowered.com/news/app/3932890/view/1845383656396722"},
+    {"patch": "1.3.5.0", "date": "2026-11-24", "change": "Fixed armored case disappearing after a The Ticket task; fixed wrong killer name after death on Terminal", "source": "https://store.steampowered.com/news/app/3932890/view/1849827110445989"}
+  ],
+  "notes": [
+    "SOURCE QUALITY: the official wiki (escapefromtarkov.fandom.com) returned HTTP 402 to the research tool on every URL form, so it was NOT read directly; it was not bypassed. Data comes from fan sites (tarkovforge, tarkov-crossroads, timesaver, gaming-st, wikiwiki.jp, tarkov.help, lfcarry), several of them boosting/sales sites, cross-checked against each other, plus official Steam patch notes and tarkov.dev's cached data (exact item/achievement names, quest fail conditions). Treat counts and timers as 'best consensus', not verified in-game.",
+    "No official patch note in 1.x changes ending requirements by name. Timers changed: story trader waits -25% (2025-12-18) and -40% (1.0.4.0), story hideout crafts 25% then 40% faster - this is why sources disagree on durations (case opening 55 h at launch vs ~25 h now; activated Kruglov card ~52 h vs ~23.5 h). Prefer the shorter, newer numbers.",
+    "Falling Skies case payout conflict: 1,500,000 RUB (truthful) / 1,000,000 (pretend) per tarkovforge vs a flat 1,000,000 per JP wiki, gaming-st and launch guides. Keep-case Prapor penalty: -0.7 (tarkovforge, gaming-st Dec 2026) vs -0.3 (JP wiki, launch guides). All three options keep all four endings open.",
+    "Debtor evidence count: hand in exactly 2 majors then refuse. tarkov-crossroads says stopping anywhere between 3 and 7 closes BOTH Savior and Debtor; the popup appears after the first 2 per other sources. Do not hand in a 3rd major unless going for Savior.",
+    "tarkovforge's endings overview table contradicts its own ending pages (Survivor 'continue with Kerman', Debtor '500M to Prapor', Fallen 'no escape / default'). The individual ending pages, gaming-st, timesaver and JP wiki agree with what is in this file; the table looks stale.",
+    "Older guides (timesaver 'all endings', vortexgaming) describe Debtor as 'refuse Kerman and pay Prapor 500M' - that is the Survivor route; ignored.",
+    "Savior lockout: completing Skier's 'Choose Your Friends Wisely' fails 'The Price of Independence' (confirmed in tarkov.dev fail conditions); that Savior then becomes impossible comes from fan guides and the wiki warning quoted by tarkov-crossroads.",
+    "Blue Fire: selling the Unknown device fragment to Mechanic is said by one source (tarkov-crossroads) to void the Item #1156 specification evidence; four others say no story effect. Keep it if going for Savior.",
+    "They Are Already Here: press the ARRS button BEFORE taking the flash drive or you lose that major; a Kerman 'second chance' objective reportedly exists but is undocumented/buggy.",
+    "Lightkeeper access changed in 1.1.5.0 (Mechanic's 'To the Light' chain: Lighthouse access via Tour, LL3 with all traders except Fence and Ref, then ask Mechanic). Older guides citing Network Provider / Fence 1.0+ / level 30 are outdated. Lighthouse unlock in Tour: $8,000 (tarkovforge) vs $20,000 (blast.tv Sept 2026, timesaver) - unresolved.",
+    "1.1.5.0 also moved Prapor's men's camp on Lighthouse (now on the hilltop above the Side Tunnel / Southern Road) and moved the Lighthouse Marked Room from the peninsula to the Water Treatment Plant; Debtor guides still say the amulets go to the Lighthouse marked room/island dorm - check in game.",
+    "Terminal gear rules conflict: JP wiki says gear is not stripped and death returns you to the pre-transit state with nothing lost; tarkov.help says you are stripped on entry and recover gear from the armory (consistent with the 'armory / seized equipment' objective). Both agree death costs only the access item. gaming-st says even a successful extraction returns you to the pre-entry state.",
+    "Zubr boat seats changed: launch, then reportedly 1 seat (~2026-01-03, unofficial), then official 2026-01-14: 3 PMCs = 3 seats, 4 = 3-4, 5 = 4-5. Terminal raid is 1-5 players, ~45 min, intercom accepts cards only 21:00-06:00 in-game.",
+    "Rewards: gaming-st's Dec 2026 requirements article says endings give 'mainly XP and keepsakes, no cash or gear', contradicting its own chapters article and every other source that lists $200k / EUR 120k / 10M RUB + weapons. Only Survivor is consistently described as cosmetic/XP-only.",
+    "Season 1 KORD BREACH (1.1.0.0, 2026-08-03 to 2026-12-07) ran on separate seasonal characters and did not affect PvP story progress. timesaver's '1.2.5.0' patch label does not exist in Steam notes; Season 1 launched with 1.1.0.0.",
+    "PvP Prestige gates (fan sources, unverified on the wiki): Prestige 2 needs Tour, 3 Falling Skies, 4 'obtain the Ticket', 5 adds They Are Already Here, 6 needs The Ticket completed (an ending). Prestige resets level, quests, hideout, stash and traders; it is the only documented way to replay Terminal / get another ending on the same account.",
+    "Not found anywhere: exact minimum level for the 100 Debtor dogtags; FIR flags for most hand-ins (null = unknown); exact in-game name of the Fallen 'case with dangerous cargo' (not in tarkov.dev's item list); whether Prapor's Survivor 72-hour failure Kappa replaces or adds to the tasks."
+  ]
+}

@@ -1,0 +1,15 @@
+# Build output
+bin/
+obj/
+TestResults/
+
+# Editor files
+.vs/
+.vscode/
+*.user
+*.suo
+
+# Your own data never lives in this folder (it's in ..\data), but just in case:
+data/
+log-copies/
+*.log

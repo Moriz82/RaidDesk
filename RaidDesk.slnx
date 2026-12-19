@@ -1,0 +1,4 @@
+<Solution>
+  <Project Path="RaidDesk.Tests/RaidDesk.Tests.csproj" />
+  <Project Path="RaidDesk/RaidDesk.csproj" />
+</Solution>
