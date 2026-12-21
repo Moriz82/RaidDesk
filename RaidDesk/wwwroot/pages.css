@@ -1,0 +1,156 @@
+/* The four pages: Raid, Quests, Stash, Progress. Shared pieces, the map and quest cards are in app.css. */
+
+/* ---------- top bar: search ---------- */
+
+.finder { position: relative; flex: 0 1 380px; margin-left: 8px; }
+.finder input { width: 100%; height: 30px; padding: 0 34px 0 10px; font-size: var(--s0); }
+.finder > kbd { position: absolute; right: 8px; top: 6px; color: var(--dust); border-color: var(--edge); }
+.finder:focus-within > kbd { display: none; }
+.find-list { position: absolute; z-index: 80; top: 34px; left: 0; width: max(100%, 460px); padding: 4px; background: #121414; border: 1px solid var(--edge); box-shadow: 0 16px 44px rgba(0, 0, 0, 0.75); }
+.find-list .note { margin: 8px; }
+.find-row { display: grid; grid-template-columns: 84px minmax(0, 1fr) auto; gap: 12px; align-items: center; min-height: 40px; padding: 2px 10px 2px 4px; cursor: pointer; }
+.find-row .tile { justify-self: center; width: 36px; height: 36px; }
+.find-row.on, .find-row:hover { background: #2a2d2d; }
+
+/* ---------- tabs inside a page ---------- */
+
+.page-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px 24px; margin-bottom: 20px; border-bottom: 1px solid var(--edge); }
+.subnav { display: flex; gap: 4px; }
+.subnav a { padding: 8px 16px 9px; margin-bottom: -1px; color: var(--dust); text-decoration: none; font-size: var(--s1); font-weight: 600; border-bottom: 3px solid transparent; }
+.subnav a:hover { color: var(--bone); }
+.subnav a[aria-current="page"] { color: var(--bone); border-bottom-color: var(--bone); }
+.scan-state { color: var(--dust); font-size: var(--s0); }
+.scan-state a { margin-left: 10px; }
+.count { margin-left: 6px; color: var(--dust); font-weight: 400; }
+.linkish { padding: 0; background: none; border: 0; color: var(--bone); text-align: left; cursor: pointer; }
+.linkish:hover { text-decoration: underline; }
+
+/* ---------- Raid ---------- */
+
+.raid { display: grid; grid-template-columns: minmax(0, 1fr) 430px; min-height: 100%; }
+.raid-main { padding: 20px 28px 32px; min-width: 0; }
+.raid-tools { display: flex; flex-wrap: wrap; gap: 10px 20px; margin-bottom: 22px; }
+.raid-tools .alt-maps { margin: 0; }
+.raid-head { display: flex; align-items: flex-end; justify-content: space-between; gap: 24px; margin-bottom: 18px; }
+.raid-head .kicker { margin: 0; color: var(--dust); }
+.raid-map { margin: 0; font-size: var(--s6); line-height: 0.95; font-weight: 700; font-stretch: 75%; text-transform: uppercase; }
+.raid-sum { margin: 8px 0 0; font-size: var(--s2); color: var(--dust); }
+.raid-sum b { color: var(--flare); }
+.btn.big { padding: 10px 26px; font-size: var(--s2); }
+.packing { margin-bottom: 8px; }
+.pack-cols { display: flex; flex-wrap: wrap; gap: 12px 28px; }
+.pack { flex: 1 1 260px; min-width: 0; }
+.pack-h { margin: 0 0 6px; color: var(--dust); }
+.pack-h b { color: var(--bone); }
+.pack.missing .pack-h b { color: var(--ochre); }
+.pack.missing .tile { border-color: var(--ochre); }
+.packing .loadout { grid-template-columns: repeat(auto-fill, 88px); gap: 10px; }
+.story-note { padding: 8px 12px; border-left: 3px solid var(--ochre); background: var(--ochre-dim); }
+
+.picks { list-style: none; margin: 14px 0 0; padding: 0; border-top: 2px solid var(--bone); }
+.pick { display: grid; grid-template-columns: 34px minmax(0, 1fr) auto; gap: 14px; align-items: start; padding: 14px 0; border-bottom: 1px solid var(--rule); }
+.pick-n { width: 30px; height: 30px; display: grid; place-items: center; background: #242727; color: var(--dust); font-weight: 700; }
+.pick-name { font-size: var(--s2); font-weight: 700; color: var(--bone); text-decoration: none; margin-right: 6px; }
+.pick-name:hover { text-decoration: underline; }
+.pick-top .pct { margin-right: 8px; }
+.pick-work { margin: 4px 0; padding-left: 18px; }
+.pick-work li { margin: 2px 0; }
+.pick-work li::marker { color: var(--ochre); }
+.pick-why { display: flex; flex-wrap: wrap; gap: 2px 16px; margin: 4px 0 0; color: var(--dust); font-size: var(--s0); }
+.others, .rail-rest, .catchup { margin-top: 16px; }
+.others summary, .rail-rest summary, .catchup summary { cursor: pointer; padding: 6px 0; font-weight: 600; }
+.others ul { list-style: none; margin: 0; padding: 0; }
+.others li { padding: 6px 0; border-bottom: 1px solid var(--rule); }
+.others .names { margin-left: 10px; font-weight: 600; }
+
+.recap { margin-bottom: 26px; padding: 18px 20px; background: #171a15; border: 1px solid var(--flare); }
+.recap-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 20px; }
+.recap-head h2 { margin: 0; font-size: var(--s3); }
+.recap-head p { margin: 4px 0 12px; }
+.recap-head .btn { flex: none; }
+.recap-list { display: grid; grid-template-columns: repeat(auto-fill, minmax(420px, 1fr)); gap: 4px 28px; }
+.recap-q { border-top: 1px solid var(--rule); padding: 10px 0; }
+.recap-q header { display: flex; flex-wrap: wrap; align-items: baseline; gap: 10px; }
+.recap-q header .btn { margin-left: auto; }
+.recap-q ul { list-style: none; margin: 6px 0 0; padding: 0; }
+.recap-q li { display: flex; gap: 10px; align-items: baseline; padding: 4px 0; }
+.recap-q label { display: flex; gap: 10px; align-items: baseline; cursor: pointer; }
+.recap-q li.done label > span:last-child { color: var(--dust); text-decoration: line-through; }
+.recap-q input[type="checkbox"], .obj input[type="checkbox"] { width: 17px; height: 17px; flex: none; transform: translateY(2px); }
+
+/* On the map: big enough to read at a glance from the other screen. */
+.back { display: inline-block; margin-bottom: 8px; color: var(--dust); text-decoration: none; }
+.back:hover { color: var(--bone); }
+.nextstep { max-width: 480px; padding: 10px 16px; font-size: var(--s3); line-height: 1.2; }
+.nextstep .k { display: block; font-size: var(--s1); }
+.nextstep .sub { font-size: var(--s1); margin-left: 0; }
+.nextstep .ns-side { font-size: var(--s1); }
+
+/* ---------- Quests ---------- */
+
+.quests { display: grid; grid-template-columns: minmax(0, 1fr) 640px; height: 100%; }
+.q-left { display: flex; flex-direction: column; min-height: 0; min-width: 0; }
+.q-left .toolbar { margin: 0; padding: 16px 24px; border-bottom: 1px solid var(--edge); }
+.q-list { flex: 1; min-height: 0; overflow: auto; padding: 16px 24px 30px; }
+.qgroup-box { margin-bottom: 22px; }
+.qgroup-box .h { margin-bottom: 2px; }
+.qline { display: grid; grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr) 120px 52px; gap: 14px; align-items: center; width: 100%; min-height: 38px; padding: 4px 10px; color: var(--bone); text-align: left; text-decoration: none; background: transparent; border: 0; border-bottom: 1px solid var(--rule); cursor: pointer; }
+.qline .state { grid-column: 3 / -1; padding: 2px 0; }
+.qline:hover { background: #1c1f1f; }
+.qline.on { background: var(--bone); color: var(--ink); }
+.qline.on .ql-meta, .qline.on .ql-pct { color: #45443b; }
+.ql-name { font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.ql-meta { color: var(--dust); font-size: var(--s0); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.ql-pct { color: var(--dust); text-align: right; font-size: var(--s0); }
+.bar-mini, .meter { height: 8px; background: #2b2e2e; }
+.bar-mini i, .meter i { display: block; height: 100%; background: var(--ochre); }
+.meter i { background: var(--flare); }
+.q-panel { min-height: 0; overflow: auto; padding: 16px 18px 28px; background: rgba(22, 24, 24, 0.95); border-left: 1px solid var(--edge); }
+.taskcard.docked { position: static; width: auto; max-width: none; max-height: none; pointer-events: auto; box-shadow: none; }
+.taskcard.docked .tc-dialogue { -webkit-line-clamp: 8; }
+.qp-steps { margin-bottom: 18px; }
+.qp-fix { margin-top: 16px; }
+.qp-fix p { margin: 0 0 6px; }
+.qp-acts { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 10px; }
+
+/* ---------- Stash ---------- */
+
+.items-main .page-head { margin-bottom: 14px; }
+.win-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(400px, 1fr)); gap: 0 28px; margin-bottom: 26px; }
+.win-grid .win { align-content: start; border-bottom: 1px solid var(--rule); }
+.sell-total { margin: 0 0 10px; font-size: var(--s2); color: var(--dust); }
+.sell-total b { color: var(--bone); font-size: var(--s4); }
+.c-icon { width: 58px; }
+.c-lock { width: 44px; }
+.all-cols { display: grid; grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr); gap: 32px; }
+.all-cols section { margin-bottom: 26px; }
+.all-cols .locks { margin-top: 0; }
+.howto-scan { margin: 0 0 12px; padding-left: 22px; color: var(--dust); }
+.howto-scan li { margin: 4px 0; }
+
+/* ---------- Progress ---------- */
+
+.goals { display: grid; grid-template-columns: repeat(auto-fit, minmax(320px, 1fr)); gap: 32px; margin-bottom: 28px; }
+.goal-top { display: flex; justify-content: space-between; align-items: baseline; margin-bottom: 6px; color: var(--dust); }
+.goal-top b { font-size: var(--s5); line-height: 1; font-stretch: 75%; color: var(--bone); }
+.goal-top small { font-size: var(--s1); font-weight: 400; color: var(--dust); }
+.goal .note { margin: 6px 0 0; }
+.over-cols { display: grid; grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr) minmax(0, 1fr); gap: 32px; }
+.over-cols section { margin-bottom: 26px; }
+.over-cols .qline { grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr) 70px 46px; }
+.trader { display: grid; grid-template-columns: minmax(0, 1fr) 90px 52px 92px; gap: 12px; align-items: center; min-height: 38px; border-bottom: 1px solid var(--rule); }
+.settings { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 0 40px; }
+.settings section { margin-bottom: 30px; }
+#heading { width: 76px; }
+
+@media (max-width: 1300px) {
+  .raid, .quests, .all-cols, .over-cols, .settings { grid-template-columns: 1fr; }
+  .quests { height: auto; }
+  .q-panel { border-left: 0; border-top: 1px solid var(--edge); }
+  .bar { height: auto; flex-wrap: wrap; padding: 8px 14px; }
+}
+.recap.short { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; padding: 10px 14px; }
+.recap.short p { margin: 0 auto 0 0; }
+.win a.title { color: var(--bone); text-decoration: none; }
+.win a.title:hover { text-decoration: underline; }
+.docked .qp-steps { margin: 12px 0 14px; }

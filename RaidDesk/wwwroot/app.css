@@ -22,7 +22,7 @@
   --steel: #7aa3bd;    /* transits, info */
 
   --font: Bahnschrift, "DIN Alternate", "Arial Narrow", system-ui, sans-serif;
-  --s-1: 12px; --s0: 13.5px; --s1: 15px; --s2: 18px; --s3: 23px; --s4: 30px; --s5: 46px; --s6: 76px;
+  --s-1: 13px; --s0: 14.5px; --s1: 16px; --s2: 19px; --s3: 24px; --s4: 31px; --s5: 46px; --s6: 72px;
   --gap: 14px;
 }
 
@@ -137,7 +137,7 @@ main { flex: 1; min-height: 0; overflow: auto; }
 }
 .h small { font-weight: 400; color: var(--dust); font-size: var(--s0); margin-left: 8px; }
 .sub { color: var(--dust); font-size: var(--s0); }
-.muted { color: var(--dust); }
+
 .faint { color: var(--faint); }
 .note { color: var(--dust); font-size: var(--s0); }
 .warn-text { color: var(--ochre); }
@@ -208,19 +208,7 @@ main { flex: 1; min-height: 0; overflow: auto; }
   grid-template-columns: minmax(0, 1.65fr) minmax(330px, 1fr);
   min-height: 100%;
 }
-.briefing { padding: 22px 28px 28px; border-right: 1px solid var(--rule); }
-.briefing .kicker { color: var(--dust); font-size: var(--s1); }
-.briefing .mapname {
-  margin: 0;
-  font-size: var(--s6);
-  line-height: 0.95;
-  font-weight: 700;
-  font-stretch: 75%;
-  letter-spacing: -0.01em;
-  color: var(--bone);
-}
-.briefing .why { margin: 8px 0 18px; color: var(--dust); }
-.briefing .why b { color: var(--bone); font-weight: 600; }
+
 .alt-maps { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 22px; }
 .alt-maps button {
   background: transparent;
@@ -249,12 +237,12 @@ main { flex: 1; min-height: 0; overflow: auto; }
 .order.off .q, .order.off .t, .order.off li { color: var(--faint); }
 .order.off li::before { background: var(--faint); }
 .startable li.off .names, .startable li.off .sub { color: var(--faint); }
-.plan-count { margin: 14px 0 6px; }
+
 .pct { display: inline-block; margin-left: 8px; padding: 0 5px; border: 1px solid var(--ochre); border-radius: 1px; color: var(--ochre); font-size: var(--s-1); font-weight: 600; line-height: 1.5; vertical-align: 1px; }
 .order.off .pct { border-color: var(--faint); color: var(--faint); }
 .startable { margin-top: 18px; }
 .startable .names { color: var(--bone); }
-.brief-actions { display: flex; gap: 10px; margin-top: 18px; align-items: center; }
+
 .tally { margin-top: 26px; color: var(--dust); font-size: var(--s0); }
 .tally b { color: var(--bone); font-weight: 600; }
 
@@ -307,8 +295,6 @@ kbd {
 .dot.pmc { background: var(--flare); } .dot.shared { background: var(--ochre); } .dot.scav { background: #b9b26a; }
 .dot.transit { background: var(--steel); border-radius: 1px; }
 .dot.boss { background: var(--rust); }
-.objective-task { font-weight: 600; margin-top: 6px; }
-.objective-text { color: var(--dust); font-size: var(--s0); padding-left: 2px; }
 
 .mapwrap svg { cursor: grab; touch-action: none; user-select: none; }
 .mapwrap svg:active { cursor: grabbing; }
@@ -357,7 +343,7 @@ kbd {
 .warn-note { margin: 0 0 8px; padding: 6px 8px; border-left: 3px solid var(--ochre); background: var(--ochre-dim); font-size: var(--s0); }
 
 /* Quest cards in the Map rail: click to put a quest in the raid or take it out. Same size either way, so nothing moves. */
-.qgroup { margin: 10px 0 4px; color: var(--dust); font-size: var(--s0); text-transform: uppercase; letter-spacing: 0.06em; }
+
 .qcards { display: grid; gap: 6px; }
 .qcard {
   display: grid;
@@ -604,16 +590,7 @@ svg #overlay.focus .rd-hit.hl { fill: rgba(255, 255, 255, 0.14); }
 /* ---------- Stash ---------- */
 
 .page { padding: 22px 26px 30px; max-width: 1840px; }
-.stash-head { display: flex; gap: 24px; align-items: flex-start; justify-content: space-between; margin-bottom: 22px; }
-.stash-head .how { max-width: 640px; color: var(--dust); font-size: var(--s0); }
-.stash-head .how p { margin: 4px 0; }
-.status-line { font-size: var(--s2); }
-.cols3 { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 0; border-top: 1px solid var(--rule); border-bottom: 1px solid var(--rule); margin-bottom: 26px; }
-.cols3 > section { padding: 16px 18px 12px; }
-.cols3 > section + section { border-left: 1px solid var(--rule); }
-.sell-row { display: flex; gap: 10px; align-items: center; padding: 6px 0; border-bottom: 1px solid var(--rule); }
-.sell-row:last-child { border-bottom: 0; }
-.sell-row .grow { flex: 1; min-width: 0; }
+
 .price { font-weight: 600; white-space: nowrap; }
 
 .inv-tools { display: flex; gap: 10px; align-items: center; margin-bottom: 10px; flex-wrap: wrap; }
@@ -639,11 +616,7 @@ table.inv tr.group td { padding-top: 16px; color: var(--dust); border-bottom: 0;
 .toolbar { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; margin-bottom: 14px; }
 .toolbar select { background: var(--panel); border: 1px solid var(--rule); border-radius: 0; padding: 4px 8px; }
 .toolbar label { display: flex; gap: 6px; align-items: center; color: var(--dust); }
-.qrow { border-bottom: 1px solid var(--rule); }
-.qrow > .head { display: grid; grid-template-columns: 92px minmax(0, 1fr) auto; gap: 12px; align-items: center; padding: 8px 4px; cursor: pointer; }
-.qrow > .head:hover { background: var(--panel); }
-.qrow .name { font-weight: 600; }
-.qrow .meta { color: var(--dust); font-size: var(--s0); margin-left: 8px; }
+
 .state {
   font-size: var(--s-1);
   text-align: center;
@@ -657,15 +630,9 @@ table.inv tr.group td { padding-top: 16px; color: var(--dust); border-bottom: 0;
 .state.available { border-color: var(--dust); color: var(--bone); }
 .state.failed { border-color: var(--rust); color: var(--rust); }
 .state.locked { color: var(--faint); }
-.qrow .acts { display: flex; gap: 4px; opacity: 0; transition: opacity .12s; }
-@media (hover: none) { .qrow .acts { opacity: 1; } }
-.qrow > .head:hover .acts, .qrow.open .acts, .qrow .acts:focus-within { opacity: 1; }
-.qrow .body { display: none; padding: 2px 4px 14px 108px; }
-.qrow.open .body { display: block; }
+
 .obj { display: grid; grid-template-columns: auto 1fr; gap: 10px; align-items: baseline; padding: 3px 0; }
 .obj.done .text { color: var(--faint); text-decoration: line-through; }
-.reasons { margin: 4px 0 8px; font-size: var(--s0); }
-.reasons .bad-text, .reasons .warn-text, .reasons .muted { display: block; }
 
 /* ---------- Profile ---------- */
 
@@ -685,9 +652,7 @@ table.inv tr.group td { padding-top: 16px; color: var(--dust); border-bottom: 0;
   padding: 2px 10px;
 }
 .big-inputs input::placeholder { color: var(--ochre); opacity: 0.85; }
-.grid-list { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 0 18px; }
-.grid-list .cell { display: flex; justify-content: space-between; align-items: center; gap: 10px; padding: 7px 0; border-bottom: 1px solid var(--rule); }
-.grid-list select { background: var(--panel); border: 1px solid var(--rule); border-radius: 0; padding: 2px 6px; }
+
 .feed .line { border-bottom: 1px solid var(--rule); padding: 6px 0; font-size: var(--s0); }
 .feed .when { color: var(--faint); white-space: nowrap; }
 .checks { margin: 0; padding: 0; list-style: none; }
@@ -732,7 +697,6 @@ details.how li { margin: 4px 0; }
 
 /* ---------- Story ---------- */
 
-.story .stash-head .seg { align-self: center; }
 .seg .count { margin-left: 6px; color: var(--faint); }
 .endings { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)) auto; gap: 10px; margin-bottom: 24px; }
 .ending { text-align: left; background: var(--panel); border: 1px solid var(--rule); border-radius: 0; padding: 12px 14px; cursor: pointer; display: grid; gap: 4px; align-content: start; color: var(--bone); }
@@ -788,9 +752,7 @@ details.how li { margin: 4px 0; }
 @media (max-width: 1100px) {
   .now, .mapview, .profile, .story-cols { grid-template-columns: 1fr; }
   .endings { grid-template-columns: 1fr 1fr; }
-  .cols3 { grid-template-columns: 1fr; }
-  .cols3 > section + section { border-left: 0; border-top: 1px solid var(--rule); }
-  .briefing { border-right: 0; }
+
   .who .field span { display: none; }
   .mapwrap { height: 60vh; }
 }
@@ -826,10 +788,8 @@ details.how li { margin: 4px 0; }
 .loadout-item { display: grid; justify-items: center; gap: 3px; text-align: center; min-width: 0; }
 .loadout-item .tile { width: 54px; height: 54px; }
 .loadout-name { font-size: var(--s-1); color: var(--dust); line-height: 1.15; max-width: 100%; overflow: hidden; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; }
-#railSetup .warn-list, .now-setup .warn-list { margin: 4px 0 6px; font-size: var(--s0); }
-.now-setup { margin: 6px 0 16px; max-width: 760px; }
-.now-setup .h { margin-top: 0; }
-.now-setup .loadout { grid-template-columns: repeat(auto-fill, minmax(72px, 1fr)); }
+#railSetup .warn-list{ margin: 4px 0 6px; font-size: var(--s0); }
+
 .conds summary { cursor: pointer; color: var(--dust); font-size: var(--s0); padding: 2px 0; }
 .conds summary:hover { color: var(--bone); }
 .conds .setup-rows { font-size: var(--s0); margin-top: 4px; }
@@ -877,7 +837,7 @@ svg .rd-trap path { stroke: var(--rust); stroke-linecap: round; fill: none; }
 
 body { background: radial-gradient(ellipse 120% 70% at 50% 0%, #1a1c1c 0%, var(--ground) 62%) fixed, var(--ground); }
 input[type="number"], input[type="text"], input[type="search"], select,
-.search, .field select, .field input, .toolbar select, .grid-list select, .hcard select, .route-tools select, .chapter select, .decision select {
+.search, .field select, .field input, .toolbar select, .hcard select, .route-tools select, .chapter select, .decision select {
   background: #0a0b0b; border: 1px solid var(--edge); border-radius: 0; color: var(--bone);
 }
 input[type="checkbox"] { accent-color: var(--bone); }
@@ -911,7 +871,7 @@ input[type="checkbox"] { accent-color: var(--bone); }
   border: 1px solid var(--rule); border-left: 2px solid var(--bone);
 }
 .h small, .strip small { margin-left: auto; text-transform: none; letter-spacing: 0; font-weight: 400; color: var(--dust); font-size: var(--s0); }
-.qgroup, .poi .poi-kicker, .nextstep .k, .poi .k { letter-spacing: 0.08em; }
+.poi .poi-kicker, .nextstep .k, .poi .k { letter-spacing: 0.08em; }
 
 /* Buttons: dark with a light edge; hovering fills them bone, like the game. */
 .btn {
@@ -949,21 +909,15 @@ input[type="checkbox"] { accent-color: var(--bone); }
 .bg-violet { background-color: #24162a; } .bg-yellow { background-color: #2f2d12; } .bg-default { background-color: #141616; }
 
 /* Big names: location and panel titles are uppercase in the game. */
-.briefing .mapname, .rail .mapname, .arena-now { text-transform: uppercase; letter-spacing: 0.01em; }
-.briefing .kicker { text-transform: uppercase; letter-spacing: 0.08em; font-size: var(--s0); }
+.rail .mapname, .arena-now { text-transform: uppercase; letter-spacing: 0.01em; }
+
 .side, .rail { background: rgba(22, 24, 24, 0.92); }
-.briefing { border-right-color: var(--edge); }
+
 .rail { border-left-color: var(--edge); }
 .orders { border-top: 2px solid var(--bone); }
 .order li::before { background: var(--bone); }
 
 /* Quests: the trader Tasks list, rows in alternating greys. */
-.qrow { background: #151717; border-bottom: 1px solid #070808; }
-.qrow:nth-child(even) { background: #121414; }
-.qrow > .head:hover { background: #232626; }
-.qrow.open > .head { background: #282b2b; box-shadow: inset 3px 0 0 var(--bone); }
-.qrow .name { text-transform: none; }
-.qrow .body { background: #101111; padding-top: 8px; }
 
 .qcard, .hcard, .chapter, .ending, .opt, .cta { border-color: var(--rule); }
 .qcard.on { background: #22201a; }

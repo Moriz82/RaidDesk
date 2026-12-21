@@ -65,12 +65,20 @@ function loadoutHtml(s, { title = 'Take with you' } = {}) {
   const tips = s.tips ?? [];
   const items = [...s.bring.map((b) => ({ ...b, why: b.forWhat.join('\n') })), ...s.keys.map((k) => ({ ...k, count: 1, why: `Key for ${k.forWhat.join(', ')}` }))];
   if (!items.length && !lines.length && !s.warnings.length && !tips.length) return '';
+  const count = (i) => (s.scanned && i.have < i.count && i.count > 1 ? `${i.have}/${i.count}` : i.count > 1 ? i.count : '');
+  const cells = (list) => `<div class="loadout">${list.map((i) => `<span class="loadout-item" title="${esc(`${i.name}\n${i.why}`)}">${tile(i.icon, i.bg, count(i), i.name)}<span class="loadout-name">${esc(i.name)}</span></span>`).join('')}</div>`;
+  // With a stash scan: what you still have to get, apart from what's already there.
+  const missing = s.scanned ? items.filter((i) => i.have < i.count) : [];
+  const have = items.filter((i) => !missing.includes(i));
+  const pack = (title, cls, list) => (list.length ? `<div class="pack ${cls}"><p class="pack-h">${title} <b>${list.length}</b></p>${cells(list)}</div>` : '');
+  const packing = !items.length ? '' : !s.scanned ? cells(items)
+    : `<div class="pack-cols">${pack('Missing', 'missing', missing)}${pack('In your stash', '', have)}</div>`;
   const rows = (list) => `<ul class="setup-rows">${list.map((l) => `<li><b>${esc(l.task)}</b> ${esc(l.text)}</li>`).join('')}</ul>`;
   // Up front: what fails a quest, and what to take. Behind a click: conditions and tips.
   return `
     <h2 class="h">${esc(title)}<small>${items.length ? plural(items.length, 'item') : ''}</small></h2>
     ${s.warnings.length ? warnHtml(s.warnings.map((w) => `${w.task}: ${w.text}`)) : ''}
-    ${items.length ? `<div class="loadout">${items.map((i) => `<span class="loadout-item" title="${esc(`${i.name}\n${i.why}`)}">${tile(i.icon, i.bg, i.count > 1 ? i.count : '', i.name)}<span class="loadout-name">${esc(i.name)}</span></span>`).join('')}</div>` : ''}
+    ${packing}
     ${lines.length ? `<details class="conds" ${lines.length <= 3 ? 'open' : ''}><summary>${plural(lines.length, 'condition')}: gear, weapon, time</summary>${rows(lines)}</details>` : ''}
     ${tips.length ? `<details class="conds"><summary>${plural(tips.length, 'tip')} from the wiki</summary>${rows(tips)}</details>` : ''}`;
 }
@@ -96,7 +104,8 @@ function questWarnings(c, wiki) {
   return [...(c.warnings ?? []), ...(c.setup?.fails ?? []).map((f) => f.text), ...(c.warnings?.length ? [] : wiki?.warnings ?? [])];
 }
 
-function cardHtml(c, wiki) {
+/** steps: the quest page's own objective controls, shown instead of the card's list. */
+function cardHtml(c, wiki, steps = '') {
   const r = c.rewards;
   const rewards = [
     r.xp ? `<div class="tc-item"><span class="tile tc-exp">EXP</span><span><small>Experience</small>+${nf(r.xp)}</span></div>` : '',
@@ -121,16 +130,17 @@ function cardHtml(c, wiki) {
     <div class="tc-top">
       ${c.image ? `<img class="tc-img" src="${esc(c.image)}" alt="">` : ''}
       <div class="tc-text">
-        <p class="tc-meta">${esc(c.trader)}${c.minLevel > 1 ? `, level ${c.minLevel}` : ''}${c.kappa ? ' <span class="tag quest">Kappa</span>' : ''}${c.lightkeeper ? ' <span class="tag">Lightkeeper</span>' : ''}${c.percent > 0 ? ` <span class="pct">${c.percent}%</span>` : ''}</p>
+        <p class="tc-meta">${esc(c.trader)}${c.minLevel > 1 ? `, level ${c.minLevel}` : ''}${c.kappa ? ' <span class="tag quest">Kappa</span>' : ''}${c.lightkeeper ? ' <span class="tag">Lightkeeper</span>' : ''}${c.percent > 0 && !steps ? ` <span class="pct">${c.percent}%</span>` : ''}</p>
         <p class="tc-dialogue">${dialogue}</p>
       </div>
     </div>
     <div class="tc-warn">${warnHtml(questWarnings(c, wiki))}</div>
+    ${steps}
     ${c.howTo?.length ? `<h4>How to do it</h4><ol class="howto">${c.howTo.map((h) => `<li>${esc(h)}</li>`).join('')}</ol>` : ''}
     ${setupHtml(c.setup) ? `<h4>Take with you</h4>${setupHtml(c.setup)}` : ''}
     ${c.start.length ? `<h4>Initial equipment</h4><div class="tc-items">${c.start.map((i) => cardItem(i)).join('')}</div>` : ''}
-    <h4>Objective(s)</h4>
-    <div class="tc-objs">${objectives.map(cardObjective).join('')}</div>
+    ${steps ? '' : `<h4>Objective(s)</h4>
+    <div class="tc-objs">${objectives.map(cardObjective).join('')}</div>`}
     ${c.setup?.handIn?.length ? `<h4>Hand in</h4><div class="tc-items">${c.setup.handIn.map((i) => cardItem({ ...i, iconLink: i.icon }, i.foundInRaid ? 'found in raid' : '')).join('')}</div>` : ''}
     <h4>Rewards</h4>
     <div class="tc-items">${rewards || '<span class="faint">None listed</span>'}</div>

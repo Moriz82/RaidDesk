@@ -113,9 +113,16 @@ function findReport(id) {
     ?? (itemLookup?.id === id ? itemLookup : null);
 }
 
+/** Shows one item on the Keep tab, whether or not anything needs it. */
+async function openItem(id) {
+  itemLookup = await api.get(`/api/items/${encodeURIComponent(id)}/report`).catch(() => null);
+  itemPinned = itemLookup?.id ?? itemPinned;
+  go('stash/keep');
+}
+
 async function renderItems() {
+  const key = routeKey();
   [itemsData, itemChecks] = await Promise.all([api.get('/api/items/needed'), api.get('/api/itemchecks')]);
-  if (view !== 'items') return;
   const all = itemsData.items;
   const shown = all.filter(itemMatches);
   const now = shown.filter(neededNow);
@@ -126,8 +133,8 @@ async function renderItems() {
   const pinned = findReport(itemPinned);
   const checkOn = state.settings.itemCheck !== false;
 
-  main.innerHTML = `<div class="items-page">
-    <div class="items-main">
+  const ok = show(key, `<div class="items-page">
+    <div class="items-main">${stashShell()}
       <div class="items-bar">
         <div class="seg eft" role="group" aria-label="Needed for">
           ${[['all', 'All'], ['quest', 'Quests'], ['hideout', 'Hideout'], ['wishlist', 'Wishlist'], ['keep', 'Locked']].map(([k, l]) =>
@@ -137,11 +144,11 @@ async function renderItems() {
         <label class="chk" title="Hand-ins like &quot;any 15 helmets&quot; list every item they take"><input type="checkbox" id="iAny" ${itemFilter.anyOf ? 'checked' : ''}> "Any of" items</label>
         <input class="search" id="iFind" type="search" placeholder="Find an item or quest" value="${esc(itemFilter.text)}" aria-label="Find an item">
       </div>
-      <p class="items-sum"><b>${missingNow}</b> items short for what you can do now. Stash scanned ${ago(itemsData.scannedAt)}.</p>
+      <p class="items-sum"><b>${missingNow}</b> items short for what you can do now.</p>
       <div id="iLookup" class="lookup"></div>
 
       <section class="grid-sec">
-        <h2 class="strip">Last checks <small>${checkOn ? 'Shift + click an item in Tarkov' : 'Item check is off (Profile)'}</small></h2>
+        <h2 class="strip">Last checks <small>${checkOn ? 'Shift + click an item in Tarkov' : 'Item check is off (Progress, Settings)'}</small></h2>
         ${itemChecks.length
           ? `<div class="cells">${itemChecks.slice(0, 16).map((c) => c.report ? itemCell(c.report, 'checked') : `<span class="icell miss" title="${esc(c.error ?? '')}">?</span>`).join('')}</div>`
           : `<p class="note">Nothing checked yet. In Tarkov, hold <kbd>Shift</kbd> and click an item in your stash, a trader or a container: it shows up here and pops up on this screen. Tarkov needs to run borderless or windowed.</p>`}
@@ -156,7 +163,8 @@ async function renderItems() {
       </section>
     </div>
     <aside class="items-side" id="inspect" aria-live="polite">${pinned ? itemPanel(pinned, { check: itemChecks.find((c) => c.report?.id === pinned.id) }) : '<p class="note">Pick an item.</p>'}</aside>
-  </div>`;
+  </div>`);
+  if (!ok) return;
 
   for (const b of $$('[data-kind]', main)) b.addEventListener('click', () => { itemFilter.kind = b.dataset.kind; renderItems(); });
   $('#iNow').addEventListener('change', (e) => { itemFilter.now = e.target.checked; renderItems(); });
@@ -168,6 +176,7 @@ async function renderItems() {
     itemFindTimer = setTimeout(async () => {
       await renderItems();
       const box = $('#iFind');
+      if (!box) return;
       box.focus();
       box.setSelectionRange(box.value.length, box.value.length);
       itemSearch();
@@ -228,7 +237,7 @@ async function onItemCheck() {
   itemPop.report = c.report;
   if (c.report) itemPinned = c.report.id;
   drawItemPop();
-  if (view === 'items') scheduleRender(['items']);
+  if (routeKey() === 'stash/keep') scheduleRender(['stash']);
 }
 
 function drawItemPop() {

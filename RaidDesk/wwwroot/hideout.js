@@ -25,6 +25,7 @@ function levelTiles(items, scanned) {
 }
 
 async function renderHideout() {
+  const key = routeKey();
   const { scanned, stations } = await api.get('/api/hideout');
   const hasScan = !!scanned;
   const built = stations.reduce((n, s) => n + s.level, 0);
@@ -65,14 +66,8 @@ async function renderHideout() {
   }
   const remaining = [...all.values()].filter((i) => !isMoney(i)).sort((a, b) => b.need - a.need);
 
-  main.innerHTML = `<div class="page">
-    <div class="stash-head">
-      <div>
-        <h1 class="h" style="font-size:var(--s4)">Hideout</h1>
-        <div class="status-line">${built} of ${total} levels built</div>
-        <p class="note">The game doesn't log your Hideout, so set each station's level here. ${hasScan ? `Item counts are from your stash scan ${ago(scanned)}.` : 'Scan your stash to see what you already have.'}</p>
-      </div>
-    </div>
+  const ok = show(key, `<div class="page">${stashShell()}
+    <p class="note"><b>${built} of ${total}</b> Hideout levels built. The game doesn't log your Hideout, so set each station's level here.${hasScan ? '' : ' Scan your stash to see what you already have.'}</p>
     <section><h2 class="h">Build next<small>requirements met${hasScan ? '; items you already have come first' : ''}</small></h2>
       ${buildable.length ? `<div class="hgrid">${buildable.slice(0, 6).map(card).join('')}</div>` : '<p class="note">Nothing is unlocked to build. Check your trader levels and station levels.</p>'}
     </section>
@@ -83,7 +78,8 @@ async function renderHideout() {
       <div class="tiles wrap">${remaining.map((i) => tile(i.iconLink, i.bg, hasScan ? `${Math.min(i.have, i.need)}/${i.need}` : i.need,
         `${i.name}${i.foundInRaid ? ' (found in raid)' : ''}: ${i.need} for the Hideout${hasScan ? `, you have ${i.have}` : ''}`, hasScan ? haveClass(i.have, i.need) : '')).join('')}</div>
     </section>
-  </div>`;
+  </div>`);
+  if (!ok) return;
 
   for (const sel of $$('select[data-station]', main)) {
     sel.addEventListener('change', () => api.post(`/api/hideout/${sel.dataset.station}`, { value: parseInt(sel.value, 10) }));

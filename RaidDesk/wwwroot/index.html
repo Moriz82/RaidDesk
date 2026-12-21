@@ -5,28 +5,37 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>RaidDesk</title>
   <link rel="stylesheet" href="app.css">
+  <link rel="stylesheet" href="pages.css">
   <script src="app.js" defer></script>
   <script src="taskcard.js" defer></script>
+  <script src="raid.js" defer></script>
+  <script src="maplabels.js" defer></script>
   <script src="map.js" defer></script>
-  <script src="hideout.js" defer></script>
-  <script src="story.js" defer></script>
+  <script src="quests.js" defer></script>
+  <script src="stash.js" defer></script>
   <script src="items.js" defer></script>
+  <script src="hideout.js" defer></script>
+  <script src="progress.js" defer></script>
+  <script src="story.js" defer></script>
+  <script src="search.js" defer></script>
 </head>
 <body>
   <header class="bar">
-    <a class="brand" href="#now">RaidDesk</a>
-    <nav class="tabs" id="tabs" aria-label="Sections">
-      <a href="#now" data-view="now">Now</a>
-      <a href="#map" data-view="map">Map</a>
+    <a class="brand" href="#raid">RaidDesk</a>
+    <nav class="tabs" id="tabs" aria-label="Pages">
+      <a href="#raid" data-view="raid">Raid</a>
       <a href="#quests" data-view="quests">Quests</a>
-      <a href="#items" data-view="items">Items</a>
       <a href="#stash" data-view="stash">Stash</a>
-      <a href="#hideout" data-view="hideout">Hideout</a>
-      <a href="#story" data-view="story">Story</a>
-      <a href="#profile" data-view="profile">Profile</a>
+      <a href="#progress" data-view="progress">Progress</a>
     </nav>
     <button class="raidpill" id="raidPill" type="button" hidden></button>
     <button class="raidpill arena" id="arenaPill" type="button" hidden></button>
+    <div class="finder" id="finder">
+      <input id="find" type="search" placeholder="Find a quest, item or key" autocomplete="off" role="combobox"
+        aria-label="Find a quest, item or key" aria-expanded="false" aria-controls="findList">
+      <kbd aria-hidden="true">/</kbd>
+      <div class="find-list" id="findList" role="listbox" hidden></div>
+    </div>
     <div class="who">
       <span class="signal" id="signal" title="">Logs</span>
       <label class="field"><span>Mode</span>
@@ -37,13 +46,6 @@
         </select>
       </label>
       <label class="field"><span>Level</span><input id="level" type="number" min="1" max="100" inputmode="numeric"></label>
-      <label class="field"><span>Faction</span>
-        <select id="faction">
-          <option value="">Not set</option>
-          <option>USEC</option>
-          <option>BEAR</option>
-        </select>
-      </label>
     </div>
   </header>
   <main id="main" tabindex="-1"><p class="empty">Starting…</p></main>

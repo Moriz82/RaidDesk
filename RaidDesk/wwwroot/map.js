@@ -23,28 +23,7 @@ const LAYERS = [
 const mapLayers = Object.assign(
   { route: true, quests: true, startable: false, extracts: true, scav: false, transits: true, labels: true, hazards: true, switches: true, locks: false, spawns: false, btr: true, guns: false, containers: false },
   JSON.parse(localStorage.getItem('rd.layers') || '{}'));
-// Map id -> { off: [ids], on: [ids], extract: name | '' }. Running quests are in the raid plan unless you untick
-// them (off); ones you haven't started only when you tick them (on). Shared with the Now page's checkboxes.
-const routePicks = JSON.parse(localStorage.getItem('rd.route') || '{}');
 const saveLayers = () => localStorage.setItem('rd.layers', JSON.stringify(mapLayers));
-const saveRoute = () => localStorage.setItem('rd.route', JSON.stringify(routePicks));
-
-function pickFor(id) {
-  const p = (routePicks[id] ??= { off: [], on: [], extract: '' });
-  if (p.tasks !== undefined) { p.on = p.tasks ?? []; delete p.tasks; } // older saves listed the ticked quests
-  p.off ??= [];
-  p.on ??= [];
-  return p;
-}
-const isPicked = (pick, taskId, status) => (status === 'active' ? !pick.off.includes(taskId) : pick.on.includes(taskId));
-function setPicked(pick, taskId, status, yes) {
-  const list = status === 'active' ? pick.off : pick.on;
-  const want = status === 'active' ? !yes : yes;
-  const i = list.indexOf(taskId);
-  if (want && i < 0) list.push(taskId);
-  if (!want && i >= 0) list.splice(i, 1);
-}
-
 // Loot containers worth showing by themselves; the rest are grouped as "other".
 const CONTAINER_GROUPS = [
   ['safe', /safe/i], ['pc', /pc-block|computer/i], ['jacket', /jacket/i], ['weapon', /weapon-box|weapon-crate|grenade/i],
@@ -74,15 +53,18 @@ async function loadSides(id) {
 }
 
 async function renderMap() {
+  const key = routeKey();
   if (!maps.length) await loadMaps();
   const playable = maps.filter((m) => m.playable);
   mapId = mapId ?? state.raid.mapId ?? playable[0]?.id;
-  if (!mapId) { main.innerHTML = '<p class="empty">Map data is still loading.</p>'; return; }
+  if (!mapId) { show(key, '<p class="empty">Map data is still loading.</p>'); return; }
   const [m, art, sides] = await Promise.all([
     api.get(`/api/map/${mapId}`),
     mapArt && camFor === mapId ? Promise.resolve(mapArt) : loadArt(mapId),
     mapSides && sidesFor === mapId ? Promise.resolve(mapSides) : loadSides(mapId),
+    loadSuggested(),
   ]);
+  if (key !== routeKey()) return;
   mapData = m;
   mapArt = art;
   mapSides = sides;
@@ -91,6 +73,7 @@ async function renderMap() {
   setProjection();
 
   const floors = artFloors();
+  const railTop = $('#rail')?.scrollTop ?? 0;
   main.innerHTML = `<div class="mapview">
     <div class="mapwrap" id="mapwrap">
       <div class="mapctl">
@@ -121,7 +104,7 @@ async function renderMap() {
         ${mapArt ? `<span class="faint">Map art: ${esc(mapArt.author ?? 'tarkov.dev')} via tarkov.dev</span>` : '<span class="faint">No drawn map for this one; showing an outline.</span>'}
       </div>
     </div>
-    <aside class="rail" id="rail"></aside>
+    <aside class="rail" id="rail" data-scroll="rail"></aside>
   </div>`;
 
   $('#mapPick').addEventListener('change', (e) => { mapId = e.target.value; renderMap(); });
@@ -140,6 +123,7 @@ async function renderMap() {
   drawArt();
   if (!cam) fitAll(); else applyCam();
   drawMap();
+  $('#rail').scrollTop = railTop;
   tick();
 }
 
@@ -405,24 +389,21 @@ function wirePanZoom() {
 
 const dist = (a, b) => Math.hypot(a.x - b.x, a.z - b.z);
 
-function routePick() {
-  return pickFor(mapData.id);
-}
-
-/** Quests with spots on this map: active ones first, then ones you can start. */
+/** Quests with raid work on this map, the suggested ones first. The order doesn't depend on what you've picked. */
 function mapQuests() {
-  const seen = new Map();
+  const spots = new Map();
   for (const o of mapData.objectives) {
-    if (!seen.has(o.taskId)) seen.set(o.taskId, { id: o.taskId, name: o.task, trader: o.trader, status: o.status, percent: o.percent, image: o.image, objectives: new Set() });
-    seen.get(o.taskId).objectives.add(o.objectiveId);
+    if (!spots.has(o.taskId)) spots.set(o.taskId, { image: o.image, objectives: new Set() });
+    spots.get(o.taskId).objectives.add(o.objectiveId);
   }
-  return [...seen.values()].sort((a, b) => (a.status === b.status ? a.name.localeCompare(b.name) : a.status === 'active' ? -1 : 1));
+  const s = suggestionFor(mapData.name);
+  return [...(s?.picks ?? []), ...(s?.others ?? [])].map((q) => ({
+    id: q.taskId, name: q.name, trader: q.trader, status: q.status, percent: q.percent,
+    image: spots.get(q.taskId)?.image, spots: spots.get(q.taskId)?.objectives.size ?? 0,
+  }));
 }
 
-function selectedTasks() {
-  const pick = routePick();
-  return new Set(mapQuests().filter((q) => isPicked(pick, q.id, q.status)).map((q) => q.id));
-}
+const selectedTasks = () => new Set(planFor(mapData.name).ids);
 
 function pmcExtracts() {
   const mine = mapData.extracts.filter((e) => e.kind !== 'scav');
@@ -482,7 +463,7 @@ function planRoute() {
   }
   const pos = state.position && state.position.mapId === mapData.id ? { x: state.position.x, z: state.position.z } : null;
   const start = routeStart ?? pos;
-  const pick = routePick();
+  const pick = planFor(mapData.name);
   const zone = spawnZone();
   // The extract you chose, unless it isn't open from where you spawned: then the nearest open one.
   const chosenExit = pick.extract ? mapData.extracts.find((e) => e.name === pick.extract) : null;
@@ -597,16 +578,17 @@ function drawOverlay() {
   if (!g || !mapData || !cam) return;
   const m = mapData;
   const u = unit();
-  const font = 13 * u, r = 5 * u;
+  const font = 14 * u, r = 5 * u;
   const parts = [];
-  const label = (x, y, text, cls = '', size = font) =>
-    `<text class="lbl ${cls}" x="${x + r * 1.6}" y="${y + size / 3}" font-size="${size}" stroke-width="${size / 4}">${esc(text)}</text>`;
+  const names = [];  // labels, placed at the end so the important ones win the room
+  const taken = [];  // places no label may cover
+  const label = (x, y, text, cls, priority, more = {}) => names.push({ x, y, text, cls: `lbl ${cls}`, size: font, gap: r * 1.8, priority, ...more });
 
   if (mapLayers.labels && mapArt?.labels) {
     for (const l of mapArt.labels) {
       const [x, y] = P(l.position[0], l.position[1]);
-      const size = font * 1.05 * ((l.size ?? 100) / 100);
-      parts.push(`<text class="area" x="${x}" y="${y}" font-size="${size}" stroke-width="${size / 5}" text-anchor="middle" transform="rotate(${l.rotation ?? 0} ${x} ${y})">${esc(l.text.toUpperCase())}</text>`);
+      const size = Math.max(10.5 * u, font * 1.05 * ((l.size ?? 100) / 100));
+      names.push({ x, y, text: l.text.toUpperCase(), cls: 'area', size, centre: true, rotate: l.rotation ?? 0, priority: 30 + (l.size ?? 100) / 100 });
     }
   }
 
@@ -630,7 +612,7 @@ function drawOverlay() {
         parts.push(`<polygon class="rd-hazard" points="${pts}" stroke-width="${u * 1.5}"><title>${esc(h.name)}</title></polygon>`);
       }
       const [x, y] = P(h.position.x, h.position.z);
-      parts.push(label(x, y, h.name === 'minefield' ? 'Mines' : h.name === 'sniper' ? 'Sniper zone' : h.name, 'danger', font * 0.85));
+      label(x, y, h.name === 'minefield' ? 'Mines' : h.name === 'sniper' ? 'Sniper zone' : h.name, 'danger', 20, { size: font * 0.85, apart: 260 * u });
     }
   }
   if (mapLayers.locks) {
@@ -663,7 +645,7 @@ function drawOverlay() {
   const routeIds = new Set(route?.stops.map((s) => s.objectiveId) ?? []);
   const chosen = selectedTasks();
   const objectiveShown = (o) => (o.status === 'active' ? mapLayers.quests : mapLayers.startable) || chosen.has(o.taskId) || routeIds.has(o.objectiveId);
-  const labelled = new Set();
+
   // Quests left out of the raid plan stay on the map, greyed out and drawn underneath the ones you picked.
   const shown = m.objectives.filter(objectiveShown).sort((a, b) => chosen.has(a.taskId) - chosen.has(b.taskId));
   for (const o of shown) {
@@ -679,11 +661,8 @@ function drawOverlay() {
     // A wider invisible ring makes the small diamond easy to hover.
     parts.push(`<circle class="rd-hit" ${tag} cx="${x}" cy="${y}" r="${r * 2.2}"></circle>`);
     parts.push(`<rect class="rd-obj ${cls}" ${tag} x="${x - r * 0.75}" y="${y - r * 0.75}" width="${r * 1.5}" height="${r * 1.5}" transform="rotate(45 ${x} ${y})"></rect>`);
-    const key = `${o.task}|${Math.round(x / (r * 6))}|${Math.round(y / (r * 6))}`;
-    if (!labelled.has(key) && !routeIds.has(o.objectiveId)) {
-      labelled.add(key);
-      parts.push(label(x, y, o.task, off ? 'quest off' : 'quest', font * 0.85).replace('<text ', `<text ${tag} `));
-    }
+    // Only quests in the plan get a name; the rest show theirs when you hover.
+    if (!off && !routeIds.has(o.objectiveId)) label(x, y, o.task, 'quest', 60, { size: font * 0.9, attrs: tag, apart: 120 * u });
   }
 
   // Places where doing the thing fails a quest (Hot Wheels: marking wheels on Customs). Red crosses, never route stops.
@@ -705,13 +684,13 @@ function drawOverlay() {
     const side = open === true ? 'open' : open === false ? 'closed' : '';
     const size = isExit ? 1.6 : open === true ? 1.35 : open === false ? 0.85 : 1.1;
     parts.push(`<circle class="rd-ex ${e.kind} ${side} ${isExit ? 'chosen' : ''}" cx="${x}" cy="${y}" r="${r * size}" stroke-width="${u * 2}"/>`);
-    parts.push(label(x, y, e.name, `exit ${side} ${isExit ? 'chosen' : ''}`.trim()));
+    label(x, y, e.name, `exit ${side} ${isExit ? 'chosen' : ''}`.trim(), isExit ? 95 : open === false ? 50 : 85, { must: e.kind !== 'scav' });
   }
   if (mapLayers.transits) {
     for (const t of m.transits) {
       const [x, y] = P(t.position.x, t.position.z);
       parts.push(`<rect class="rd-transit" x="${x - r}" y="${y - r}" width="${r * 2}" height="${r * 2}"/>`);
-      parts.push(label(x, y, t.target ? 'To ' + t.target : t.name, 'transit'));
+      label(x, y, t.target ? 'To ' + t.target : t.name, 'transit', 70);
     }
   }
 
@@ -722,11 +701,12 @@ function drawOverlay() {
       const [x, y] = P(s.x, s.z);
       parts.push(`<circle class="rd-stop" data-o="${esc(s.objectiveId)}" data-t="${esc(s.taskId)}" data-s="${s.spot ?? 0}" cx="${x}" cy="${y}" r="${r * 1.7}" stroke-width="${u * 2}"></circle>`);
       parts.push(`<text class="rd-stopn" x="${x}" y="${y + font * 0.36}" font-size="${font}" text-anchor="middle">${i + 1}</text>`);
+      taken.push({ x: x - r * 1.8, y: y - r * 1.8, w: r * 3.6, h: r * 3.6 });
     });
     if (routeStart) {
       const [x, y] = P(routeStart.x, routeStart.z);
       parts.push(`<circle class="rd-start" cx="${x}" cy="${y}" r="${r * 1.2}" stroke-width="${u * 2}"/>`);
-      parts.push(label(x, y, 'Start', 'quest'));
+      label(x, y, 'Start', 'quest', 90);
     }
   }
 
@@ -735,7 +715,7 @@ function drawOverlay() {
   if (sp && sp.from === 'screenshot') {
     const [x, y] = P(sp.x, sp.z);
     parts.push(`<circle class="rd-myspawn" cx="${x}" cy="${y}" r="${r * 1.3}" stroke-width="${u * 2}"/>`);
-    parts.push(label(x, y, zone ? `Spawn (${zone.zone})` : 'Spawn', 'spawn'));
+    label(x, y, zone ? `Spawn (${zone.zone})` : 'Spawn', 'spawn', 90);
   }
 
   const pos = state.position;
@@ -749,7 +729,7 @@ function drawOverlay() {
     parts.push(`<polygon class="rd-me" stroke-width="${u * 1.5}" transform="translate(${x} ${y}) rotate(${ang})" points="0,${-a} ${a * 0.62},${a * 0.72} 0,${a * 0.3} ${-a * 0.62},${a * 0.72}"/>`);
   }
 
-  g.innerHTML = parts.join('');
+  g.innerHTML = parts.join('') + placeLabels(names, taken);
   markFocus();
   drawNextStep(route);
 }
@@ -1025,30 +1005,32 @@ function placePoi() {
 // ---------- rail: quest cards you click in or out of the raid, then the route they make ----------
 
 function qcardHtml(q, on) {
-  const here = q.objectives.size;
+  const here = q.spots ? `${plural(q.spots, 'objective')} marked` : 'no marked spot';
   return `<button type="button" class="qcard ${on ? 'on' : ''}" data-task="${esc(q.id)}" data-status="${esc(q.status)}" data-card="${esc(q.id)}" aria-pressed="${on}">
     ${q.image ? `<img class="qc-img" src="${esc(q.image)}" alt="" loading="lazy">` : '<span class="qc-img"></span>'}
     <span class="qc-body">
       <span class="qc-name">${esc(q.name)}${q.percent > 0 ? `<span class="pct">${q.percent}%</span>` : ''}</span>
-      <span class="qc-meta">${esc(q.trader)} · ${plural(here, 'objective')} here${q.status === 'active' ? '' : ' · not started'}</span>
+      <span class="qc-meta">${esc(q.trader)} · ${here}${q.status === 'active' ? '' : ' · not started'}</span>
     </span>
     <span class="qc-check" aria-hidden="true"></span>
   </button>`;
 }
 
 function setCard(c, yes) {
-  setPicked(routePick(), c.dataset.task, c.dataset.status, yes);
+  setInPlan(mapData.name, c.dataset.task, yes);
   c.classList.toggle('on', yes);
   c.setAttribute('aria-pressed', yes);
 }
 
 /** After a tick or untick: only the map and the route change, so the cards stay exactly where they are. */
 function planChanged() {
-  saveRoute();
   drawOverlay();
   drawRoute();
   drawSetup();
 }
+
+const railFront = new Set(); // quests shown up front, so ticking never moves a card
+let railRestOpen = false;
 
 function drawRail() {
   const rail = $('#rail');
@@ -1063,12 +1045,16 @@ function drawRail() {
   const quests = mapQuests();
   const chosen = selectedTasks();
   const from = pos ?? routeStart;
-  const active = quests.filter((q) => q.status === 'active');
-  const other = quests.filter((q) => q.status !== 'active');
   const cards = (list) => `<div class="qcards">${list.map((q) => qcardHtml(q, chosen.has(q.id))).join('')}</div>`;
+  // Suggested quests (and any you added) up front, the rest behind a click.
+  const fixed = suggestionFor(m.name)?.picks.map((q) => q.taskId) ?? [];
+  const front = quests.filter((q) => fixed.includes(q.id) || chosen.has(q.id) || railFront.has(`${m.id}|${q.id}`));
+  for (const q of front) railFront.add(`${m.id}|${q.id}`); // unticking one doesn't move it
+  const rest = quests.filter((q) => !front.includes(q));
 
   rail.innerHTML = `
     <section>
+      <a class="back" href="#raid/plan">‹ Raid plan</a>
       <div class="mapname">${esc(m.name)}</div>
       ${here
         ? '<div class="clock" id="raidClock">--:--</div><div class="sub" id="raidClockNote"></div>'
@@ -1078,14 +1064,12 @@ function drawRail() {
     <section>
       <h2 class="h">Quests for this raid<small id="planSummary"></small></h2>
       ${quests.length ? `
-        <p class="note">Click a card to add it to the raid or drop it. Hover one to see the whole quest.</p>
-        ${active.length ? `<p class="qgroup">Active</p>${cards(active)}` : ''}
-        ${other.length ? `<p class="qgroup">Can start</p>${cards(other)}` : ''}
-        <div class="route-tools"><button class="btn small quiet" type="button" data-all="1">Add all</button><button class="btn small quiet" type="button" data-all="0">Clear</button></div>`
-        : '<p class="note">No quest has a marked spot on this map.</p>'}
+        ${cards(front)}
+        ${rest.length ? `<details class="rail-rest" ${railRestOpen ? 'open' : ''}><summary>Other quests here <span class="count">${rest.length}</span></summary>${cards(rest)}</details>` : ''}`
+        : '<p class="note">None of your quests need this map.</p>'}
     </section>
-    <section id="railSetup" hidden></section>
     <section id="railRoute"></section>
+    <section id="railSetup" hidden></section>
     <section id="railExtracts">${extractsHtml(from, here)}</section>
     ${m.transits.length ? `<section><h2 class="h">Transits</h2>${m.transits.map((t) => `<div class="line"><span class="dot transit"></span><span class="grow">${esc(t.target ? 'To ' + t.target : t.name)}</span></div>`).join('')}</section>` : ''}
     ${m.bosses.length ? `<section><h2 class="h">Bosses</h2>${m.bosses.map((b) => `<div class="line"><span class="dot boss"></span><span class="grow">${esc(b.name)}</span><span class="sub">${Math.round(b.spawnChance * 100)}%</span></div>`).join('')}</section>` : ''}
@@ -1165,7 +1149,7 @@ function drawRoute() {
   const quests = mapQuests();
   const chosen = selectedTasks();
   const route = planRoute();
-  const pick = routePick();
+  const pick = planFor(mapData.name);
   const pos = state.position && state.position.mapId === mapData.id ? state.position : null;
   const from = pos ?? routeStart;
   const legs = [];
@@ -1189,7 +1173,7 @@ function drawRoute() {
     </div>
     <p class="note">${from ? '' : 'No start yet: the route starts at the first stop. Take a screenshot in raid or set a start. '}Lines are straight, not walking paths.</p>`;
 
-  $('#routeExit').addEventListener('change', (e) => { routePick().extract = e.target.value; saveRoute(); drawOverlay(); drawRoute(); });
+  $('#routeExit').addEventListener('change', (e) => { planEntry(mapData.name).extract = e.target.value; savePlans(); drawOverlay(); drawRoute(); });
   $('#pickStart').addEventListener('click', () => { pickingStart = true; $('#mapwrap')?.classList.add('picking'); });
   $('#clearStart')?.addEventListener('click', () => { routeStart = null; drawMap(); });
   for (const b of $$('[data-done]', box)) {
@@ -1215,11 +1199,11 @@ function wireRail() {
   rail.addEventListener('click', (e) => {
     const card = e.target.closest('.qcard');
     if (card) { setCard(card, card.getAttribute('aria-pressed') !== 'true'); planChanged(); return; }
-    const all = e.target.closest('[data-all]');
-    if (all) { for (const c of $$('.qcard', rail)) setCard(c, all.dataset.all === '1'); planChanged(); return; }
+
     const stop = e.target.closest('[data-stop]');
     if (stop && !e.target.closest('button')) centreOnSpot(stop.dataset.stop);
   });
+  rail.addEventListener('toggle', (e) => { if (e.target.matches('.rail-rest')) railRestOpen = e.target.open; }, true);
   rail.addEventListener('mouseover', (e) => {
     const c = e.target.closest('.qcard, [data-stop]');
     const f = !c ? null : c.dataset.stop ? { o: c.dataset.stop } : { t: c.dataset.task };
@@ -1282,7 +1266,7 @@ function spotToast() {
 
 /** A new screenshot position arrived. */
 function onPosition() {
-  if (view !== 'map' || !mapData) return;
+  if (!onMap() || !mapData) return;
   if (follow) centreOnYou(); else drawMap();
 }
 

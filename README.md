@@ -14,16 +14,14 @@ Options: `--no-browser`, `--port 5099`, `--data <folder>`.
 
 ## The page
 
-| Section | What it's for |
+| Page | What it's for |
 |---|---|
-| Now | The best map for your next raid with your objectives there and what to take (items, keys, what fails a quest), rewards to collect, quick wins from your stash, quests to start next, items to keep |
-| Map | tarkov.dev's drawn maps with floors. Opens by itself when a raid loads: your position, objective spots, extracts, transits, mines and snipers, locked doors, spawns, raid time left. Click quest cards to get a route with numbered stops ending at an extract you can use from your spawn. Hover a spot for what to do there and the wiki's photo of that spot; click it to see the photos big. Red ✕ marks places where doing the quest's thing fails it |
-| Stash | What's in your stash, which quests you can hand in, which Hideout upgrades you can build, what's safe to sell. Lock items so they're never suggested for selling or hand-ins |
-| Hideout | Every station: set its level, see what the next level needs, what you already have, and which ones you can build now |
-| Quests | Every quest with its status; open one for objectives and counters. Correction buttons show on hover |
-| Items | Everything your quests, Hideout, story, wishlist and locks need, as a stash grid: have/need bottom-right, a green ring when it must be found in raid. Filter by what needs it, look up any item, add it to your wishlist or lock it. Your last item checks are at the top |
-| Story | Pick your ending, mark chapters and decisions, see what each choice loses you. Quest choices (finishing one fails another) with Kappa / Lightkeeper warnings |
-| Profile | Level, faction, trader levels, activity log, raids, options |
+| Raid | Which map to do next and the 3 to 6 quests that fit together there, with what to take split into what's missing and what's in your stash. "Open map" shows tarkov.dev's drawn map with floors: objective spots, extracts, transits, mines and snipers, and a route with numbered stops ending at an extract you can use. It opens by itself when a raid loads, and a recap comes up when the raid ends |
+| Quests | Every quest by map or trader, almost finished ones first. Pick one for what to do, what to take, its rewards, your progress, and buttons to correct its status |
+| Stash | **Keep**: everything your quests, Hideout, story, wishlist and locks need. **Hand in**, **Build** (Hideout levels) and **Sell**: what your stash is good for right now. **All items**: the scan itself, corrections and locks |
+| Progress | **Overview**: Kappa, traders and loyalty levels, raids, activity, Arena. **Story**: your ending, chapters and decisions. **Quest choices**: quests that fail each other. **Settings**: level, faction, options |
+
+The search box at the top (press `/`) finds any quest, item or key.
 
 ## What's automatic
 
@@ -44,8 +42,8 @@ Options: `--no-browser`, `--port 5099`, `--data <folder>`.
 
 - Your exact level and faction. The game doesn't log your level; until you type it, RaidDesk uses the minimum
   your quests prove. Once typed, your level wins (tarkov.dev's quest levels are sometimes wrong).
-- Hideout levels (Hideout page). Trader levels above what your quests prove.
-- Story decisions (Story page). The game doesn't log them; chapters come from Tasks-tab screenshots.
+- Hideout levels (Stash, Build). Trader levels above what your quests prove.
+- Story decisions (Progress, Story). The game doesn't log them; chapters come from Tasks-tab screenshots.
 - Finished objectives: the game logs when a quest starts and when it's done, but not objective progress in between.
   Tasks-tab screenshots give each quest's percent (its Progress bar, measured in pixels: the percent label itself
   reads unreliably), and for the open quest counts like "0/3" and the ticks after finished objectives (found by
@@ -53,19 +51,24 @@ Options: `--no-browser`, `--port 5099`, `--data <folder>`.
   Quests that share a name ("New Beginning" is four) are told apart by which one the logs say is running.
   Re-reading an old screenshot only moves progress forward and never undoes what the logs recorded after it.
   `POST /api/tasks/reread?since=2026-12-18T00:00` re-reads Tasks screenshots since then (stash ones are skipped).
-- Corrections: quest status on the Quests page, item counts on the Stash page.
+- Corrections: quest status on the Quests page, item counts under Stash, All items.
 
 ## Raid plan
 
-On the Now page, each quest in the briefing has a checkbox; on the Map page the same picks are the cards under
-"Quests for this raid" (click one to add or drop it). Both are one plan per map, kept in the browser (`localStorage`
-`rd.route`). Running quests are in it until you drop them; quests you haven't started only when you add them. Dropped
-quests stay listed and on the map, greyed out and drawn underneath; the route only goes through picked ones.
-The route is listed below the cards, so picking never moves them. Click a route step to centre the map on it.
+RaidDesk suggests quests for each map (`Planning\RaidPlanner.cs`, `GET /api/raidplan?goal=quick|kappa|story`): it prefers
+quests you can finish in one raid, that are nearly done, close together, open later quests, and whose keys you have.
+"Most quests quickly", "Kappa" and "Story ending" change what counts most.
+
+Add or remove quests on the Raid page or on the map's cards; it's one plan per map and mode, kept in the browser
+(`localStorage` `rd.plan`). Until you change it, it follows the suggestion; "Back to the suggestion" undoes your changes.
+
+When a raid loads, the plan is fixed for that raid. When it ends, the recap lists those quests: tick what you did, or
+mark a quest failed. Nothing is marked unless you click it. If the page was closed during the raid, it asks first and
+uses your current plan.
 
 ## Quest cards and spot photos
 
-- Hover a quest name (Now, Quests, Map cards and route steps) for a card laid out like the game's Tasks tab:
+- Hover a quest name (Raid, map cards and route steps) for a card laid out like the game's Tasks tab:
   picture, the trader's words, starting gear, objectives with progress, keys, and rewards.
 - Hovering a quest card or a route step lights up its spots on the map and dims the rest.
 - Hover a spot on the map for a panel: which stop of the route it is, how far from you, what to do there, what to
@@ -104,7 +107,7 @@ Edit it by hand and restart. The game data's own fail rules are shown too, e.g. 
 objective put spots on the Customs trucks where marking fails the quest. Those spots are dropped, and the Customs
 trucks are drawn as red ✕ "don't do it here" marks instead.
 
-"Take with you" (Now page, Map rail and each quest card) lists what the ticked quests need for that map: items to
+"Take with you" (Raid page, map rail and each quest card) lists what the ticked quests need for that map: items to
 plant, mark or use (one tile per item, counts added up), keys, gear to wear or not wear, weapon, time of day,
 distance, body part, and what fails each quest. `GET /api/setup?tasks=a,b&map=` returns it.
 
@@ -128,7 +131,7 @@ price per slot), or **Not needed**. It takes about half a second and closes by i
 - Only works when Tarkov is the window in front, and Tarkov has to run borderless or windowed (a fullscreen game
   can't be captured).
 - It listens for the mouse with a low-level Windows mouse hook (the same kind RatScanner uses): it only sees
-  clicks, never changes them, and does nothing unless Shift is held over Tarkov. Turn it off on Profile.
+  clicks, never changes them, and does nothing unless Shift is held over Tarkov. Turn it off under Progress, Settings.
 - On 180 test clicks on real stash screenshots it named 178 right; the misses were next to a panel edge or a
   tooltip already on screen.
 - `GET /api/items/needed`, `GET /api/items/{id}/report`, `GET /api/itemchecks`, `POST /api/wishlist/{id}`.
@@ -140,7 +143,7 @@ On most maps the extracts you can use depend on where you spawned. RaidDesk take
 and then:
 
 - draws the extracts open to you bigger with a light ring, and greys out the ones for the other side;
-- lists the extracts in the Map rail open ones first, then "not sure", then "not from your spawn";
+- lists the extracts in the map's side panel open ones first, then "not sure", then "not from your spawn";
 - ends the route at the nearest open extract; if you picked one you can't use, it says so and picks another;
 - shows a "Spawn" marker and, in the Next box, your side and how many extracts are open.
 
@@ -154,7 +157,7 @@ extracts it doesn't list show as "not sure", never as closed. `GET /api/map/{id}
 
 Ref's `[PVP ZONE]` quests in EFT (Arena Business, Professional Fitness, To Great Heights!, Hold the Lead,
 Against the Conscience - Part 2) are done by playing Arena. RaidDesk reads Arena's own logs the same way it reads
-EFT's, and while Arena is open the Now page shows:
+EFT's, and while Arena is open the Raid page shows:
 
 - the match you're in (mode, map, time, deaths; also in the top bar), and whether it counts for an EFT quest you're running;
 - which quest to start in EFT first when none are running (Arena matches only count for quests you've accepted);
@@ -191,7 +194,7 @@ Windows PowerShell; nothing is installed) and matches them to tarkov.dev's item 
   The tab bar, quick-use bar, equipment slot headings, stat numbers, money stacks (counts too small to read
   reliably) and the titles of open windows are ignored.
 - Containers you renamed, and weapon builds, are matched by the short name on the icon, which can be wrong.
-- "Read these screenshots again" on the Stash page re-reads the last scan after RaidDesk improves.
+- "Read these screenshots again" under Stash, All items re-reads the last scan after RaidDesk improves.
   `POST /api/stash/rescan?since=2026-12-18T16:00` re-reads every screenshot since then (stash and Tasks).
 - It can't see whether an item is found in raid. Quick wins say so when a quest needs found-in-raid items.
 - Overlapping screenshots: shots taken within 5 minutes are compared, and rows seen in the previous shot are
@@ -203,7 +206,7 @@ Windows PowerShell; nothing is installed) and matches them to tarkov.dev's item 
   shots in a row that cover most of the stash become a fresh scan instead.
 - Items inside containers: open each case (double-click) so its window is on screen, open several at once,
   then press the screenshot key. Windows left open between shots are counted once.
-- Locked items (lock icon on the Stash page) are kept by count: lock 2 of 5 and only 3 are offered for selling or hand-ins.
+- Locked items (lock icon under Stash) are kept by count: lock 2 of 5 and only 3 are offered for selling or hand-ins.
 - "Any of these" hand-ins (e.g. any medical item) only count spare copies, cheapest first. Copies another
   quest or Hideout level asks for by name are kept for that, so a LEDX is never suggested for "any medical item".
 - Two quests asking for the same item both count the same copies. Hand-in cards say what they'd use.
@@ -234,7 +237,7 @@ Windows PowerShell; nothing is installed) and matches them to tarkov.dev's item 
 ## After a game patch
 
 1. Game data updates by itself from tarkov.dev (usually within a day of a patch).
-2. If quests stop updating, check Profile → Activity for "Log reading problem" and look at a fresh log in
+2. If quests stop updating, check Progress → Activity for "Log reading problem" and look at a fresh log in
    `Logs\log_*\`. The markers RaidDesk looks for are all in `RaidDesk\Logs\LogParser.cs`.
    The tools in `..\upstream\` show how other projects parse the same logs.
 3. After changing code: `dotnet test` (tests are in `RaidDesk.Tests`), then restart RaidDesk.
@@ -257,6 +260,7 @@ RaidDesk\
   Tools\ocr.ps1              Windows text recognition helper
   Live\                      live raid state, progress store, page notifications
   Planning\Planner.cs        quests, level floors, raid grouping, items, Hideout, quick wins, money
+  Planning\RaidPlanner.cs    which quests fit together in one raid, per map and goal
   Planning\Choices.cs        quests that fail each other, and what each side opens or closes
   Planning\Story.cs          storyline chapters, endings and items from GameData\story.json
   GameData\MapArtService.cs  tarkov.dev map pictures and floors (download, cache, floor cut-outs)
@@ -269,7 +273,9 @@ RaidDesk\
   Planning\ItemReport.cs     what an item is worth and what needs it, with a one-line verdict
   Live\ItemCheckService.cs   Shift + click: mouse hook, screen grab, text reading
   Stash\ItemLocator.cs       which item is under the mouse, from labels and item sizes
-  wwwroot\                   the page (plain HTML/CSS/JS, no build step); taskcard.js is the hover quest card, items.js the Items page and item pop-up
+  wwwroot\                   the page (plain HTML/CSS/JS, no build step). app.js: navigation and shared helpers; raid.js, quests.js,
+                             stash.js (with items.js, hideout.js) and progress.js (with story.js): the four pages; map.js and
+                             maplabels.js: the map; taskcard.js: the quest card; search.js: the search box; pages.css: page layout
 RaidDesk.Tests\              unit tests for logs, rewards, stash matching, planning, quest notes and spot ticks
 ```
 

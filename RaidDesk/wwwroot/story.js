@@ -3,27 +3,20 @@
 // ---------- Story: pick an ending, follow its chapters, and see what each choice costs you ----------
 
 const ENDING_ORDER = ['savior', 'survivor', 'debtor', 'fallen'];
-const storyView = { tab: 'ending' };
 
 function endingName(story, id) {
   return story.endings?.find((e) => e.id === id)?.name ?? id[0].toUpperCase() + id.slice(1);
 }
 
 async function renderStory() {
+  const key = routeKey();
   const [s, ch] = await Promise.all([api.get('/api/story'), api.get('/api/choices')]);
-  const tabs = `<div class="seg" role="group" aria-label="Section">
-    <button type="button" data-stab="ending" aria-pressed="${storyView.tab === 'ending'}">Ending and chapters</button>
-    <button type="button" data-stab="choices" aria-pressed="${storyView.tab === 'choices'}">Quest choices<span class="count">${ch.choices.length}</span></button>
-  </div>`;
+  const body = sub === 'choices' ? choicesBody(ch) : s.available ? endingBody(s) : `<p class="note">The storyline file (GameData\\story.json) is missing, so only quest choices are shown.</p>`;
+  const note = sub === 'choices' ? 'Quest choices come from tarkov.dev and update by themselves.'
+    : 'The game doesn’t log story progress. Chapters come from screenshots of the Story tab; mark decisions here.';
+  const ok = show(key, `<div class="page story">${progressShell()}<p class="note">${note}</p>${body}</div>`);
+  if (!ok) return;
 
-  const body = storyView.tab === 'choices' ? choicesBody(ch) : s.available ? endingBody(s) : `<p class="note">The storyline file (GameData\\story.json) is missing, so only quest choices are shown.</p>`;
-  main.innerHTML = `<div class="page story">
-    <div class="stash-head"><div><h1 class="h" style="font-size:var(--s4)">Story</h1>
-      <p class="note">The game doesn't log story progress, so mark chapters and decisions here. Quest choices come from tarkov.dev and update by themselves.</p></div>${tabs}</div>
-    ${body}
-  </div>`;
-
-  for (const b of $$('[data-stab]', main)) b.addEventListener('click', () => { storyView.tab = b.dataset.stab; renderStory(); });
   for (const b of $$('[data-ending]', main)) b.addEventListener('click', () => api.post('/api/story', { ending: b.dataset.ending }));
   for (const sel of $$('select[data-chapter]', main)) sel.addEventListener('change', () => api.post('/api/story', { chapter: sel.dataset.chapter, status: sel.value || null }));
   for (const sel of $$('select[data-decision]', main)) sel.addEventListener('change', () => api.post('/api/story', { decision: sel.dataset.decision, option: sel.value || null }));
