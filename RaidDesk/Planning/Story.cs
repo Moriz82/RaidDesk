@@ -171,7 +171,8 @@ public sealed class StoryData
         bool Named(string[] where, TaskInfo t) => t.Name.Length >= 10 && where.Any(l => l.Contains(t.Name, StringComparison.OrdinalIgnoreCase));
         return new StoryFocus(
             data.Tasks.Values.Where(t => Named(follow, t) && !Named(avoid, t)).Select(t => t.Id).ToHashSet(),
-            chapters.SelectMany(c => Texts(c["maps"])).ToHashSet());
+            chapters.SelectMany(c => Texts(c["maps"])).ToHashSet(),
+            ending == null ? [] : data.Tasks.Values.Where(t => Named(avoid, t)).Select(t => t.Id).ToHashSet());
     }
 
     /// <summary>The same items as needs for the planner, so they're kept instead of sold.</summary>

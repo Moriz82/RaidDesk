@@ -135,9 +135,9 @@ public class RaidPlannerTests
     {
         TaskInfo[] tasks = [Quest("a", Visit("a1", map: "gz")), Quest("b", Visit("b1", map: "gz21"))];
         var p = Running(tasks);
-        Assert.Equal(["Ground Zero 21+"], RaidPlanner.Suggest(Data(tasks), p, RaidGoal.Quick).Select(m => m.MapName));
+        Assert.Equal(["Ground Zero 21+"], RaidPlanner.Suggest(Data(tasks), p, RaidGoal.Quick).Where(m => m.Raidable).Select(m => m.MapName));
         p.Level = 10;
-        Assert.Equal(["Ground Zero"], RaidPlanner.Suggest(Data(tasks), p, RaidGoal.Quick).Select(m => m.MapName));
+        Assert.Equal(["Ground Zero"], RaidPlanner.Suggest(Data(tasks), p, RaidGoal.Quick).Where(m => m.Raidable).Select(m => m.MapName));
     }
 
     private static StoryData Story() => new((JsonObject)JsonNode.Parse("""
@@ -173,5 +173,30 @@ public class RaidPlannerTests
         Assert.Contains("Helping Hand", f.TaskIds);
         Assert.Contains("Fallen Work", f.TaskIds);
         Assert.DoesNotContain("Choose Your Friends Wisely", f.TaskIds);
+    }
+    [Fact]
+    public void Maps_not_suggested_still_list_their_quests()
+    {
+        TaskInfo[] tasks = [Quest("a", Visit("a1", map: "gz")), Quest("b", Visit("b1", map: "gz21")), Quest("c", Visit("c1", map: "dark"))];
+        var d = Data(tasks);
+        ((Dictionary<string, MapInfo>)d.Maps)["dark"] = Map("dark", "The Lab (Dark)") with { Extracts = [] };
+        var maps = RaidPlanner.Suggest(d, Running(tasks), RaidGoal.Quick);
+        Assert.Equal(["Ground Zero 21+"], maps.Where(m => m.Raidable).Select(m => m.MapName));
+        Assert.Equal(["a"], maps.Single(m => m.MapName == "Ground Zero").Picks.Select(x => x.TaskId));
+        Assert.Equal(["c"], maps.Single(m => m.MapName == "The Lab (Dark)").Picks.Select(x => x.TaskId));
+        Assert.True(maps[0].Raidable);
+    }
+
+    [Theory]
+    [InlineData(RaidGoal.Quick)]
+    [InlineData(RaidGoal.Story)]
+    public void Quests_your_ending_rules_out_are_never_picked(RaidGoal goal)
+    {
+        var p = Running(StoryTasks);
+        p.Story.Ending = "savior";
+        var d = Data(StoryTasks);
+        var s = RaidPlanner.Suggest(d, p, goal, story: Story().FocusFor(d, p)).Single(m => m.MapName == "Customs");
+        Assert.DoesNotContain("Choose Your Friends Wisely", s.Picks.Select(x => x.TaskId));
+        Assert.Contains(s.Others.Single(x => x.TaskId == "Choose Your Friends Wisely").Why, w => w.Contains("ending"));
     }
 }

@@ -174,6 +174,7 @@ async function renderItems() {
     itemFilter.text = find.value.trim();
     clearTimeout(itemFindTimer);
     itemFindTimer = setTimeout(async () => {
+      if (routeKey() !== 'stash/keep') return;
       await renderItems();
       const box = $('#iFind');
       if (!box) return;

@@ -1203,6 +1203,7 @@ function wireRail() {
     const stop = e.target.closest('[data-stop]');
     if (stop && !e.target.closest('button')) centreOnSpot(stop.dataset.stop);
   });
+  rail.addEventListener('click', (e) => { if (e.target.closest('.back')) raidMap = mapData.name; });
   rail.addEventListener('toggle', (e) => { if (e.target.matches('.rail-rest')) railRestOpen = e.target.open; }, true);
   rail.addEventListener('mouseover', (e) => {
     const c = e.target.closest('.qcard, [data-stop]');

@@ -7,6 +7,7 @@ const findBox = $('#find');
 const findList = $('#findList');
 
 function closeFinder() {
+  clearTimeout(finder.timer);
   finder.asked++; // an answer still on its way must not reopen the list
   findList.hidden = true;
   findBox.setAttribute('aria-expanded', 'false');
@@ -41,7 +42,7 @@ function openHit(h) {
   if (h.quest) go(`quests/${h.id}`); else openItem(h.id);
 }
 
-findBox.addEventListener('input', () => { clearTimeout(finder.timer); finder.timer = setTimeout(runFinder, 120); });
+findBox.addEventListener('input', () => { clearTimeout(finder.timer); finder.hits = []; finder.timer = setTimeout(runFinder, 120); });
 findBox.addEventListener('focus', () => { if (findBox.value.trim().length > 1) runFinder(); });
 findBox.addEventListener('blur', closeFinder);
 findBox.addEventListener('keydown', (e) => {

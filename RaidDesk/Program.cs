@@ -140,7 +140,7 @@ app.MapGet("/api/raidplan", (string? goal, LiveState live, ProgressStore progres
     var p = progress.Snapshot(live.Mode);
     var s = stash.Snapshot(live.Mode);
     var g = goal switch { "kappa" => RaidGoal.Kappa, "story" => RaidGoal.Story, _ => RaidGoal.Quick };
-    var maps = RaidPlanner.Suggest(d, p, g, s.ScannedAt == null ? null : s.Items, g == RaidGoal.Story ? story.FocusFor(d, p) : null);
+    var maps = RaidPlanner.Suggest(d, p, g, s.ScannedAt == null ? null : s.Items, story.FocusFor(d, p));
     return Results.Ok(new { goal = g.ToString().ToLowerInvariant(), scanned = s.ScannedAt != null, maps });
 });
 

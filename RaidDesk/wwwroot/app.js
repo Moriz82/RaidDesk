@@ -205,7 +205,8 @@ function autoSwitch() {
   lastPhase = phase;
   if (!changed) return;
   if (RAIDING.includes(phase) && state.raid.mapId) {
-    mapId = state.raid.mapId;
+    // With auto-switch off, a map you're looking at stays.
+    if (state.settings.autoSwitchViews || !onMap()) mapId = state.raid.mapId;
     freezeRaid();
     if (first) return; // the first route() opens the map by itself
     if (state.settings.autoSwitchViews && !onMap()) go('raid/map');

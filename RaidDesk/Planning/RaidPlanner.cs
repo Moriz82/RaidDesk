@@ -13,10 +13,11 @@ public sealed record RaidPick(
 
 /// <param name="Picks">The 3 to 6 quests that fit together best on this map (fewer when there aren't that many).</param>
 /// <param name="Others">Every other quest with work here, best first.</param>
-public sealed record RaidSuggestion(string MapName, string[] MapIds, double Score, RaidPick[] Picks, RaidPick[] Others);
+/// <param name="Raidable">False for maps not worth suggesting (tutorial, wrong Ground Zero for your level, no extracts known); listed in case you're on one.</param>
+public sealed record RaidSuggestion(string MapName, string[] MapIds, double Score, RaidPick[] Picks, RaidPick[] Others, bool Raidable = true);
 
-/// <summary>Quests your story path names, and the maps its unfinished chapters send you to.</summary>
-public sealed record StoryFocus(HashSet<string> TaskIds, HashSet<string> MapNames);
+/// <summary>Quests your story path names, the maps its unfinished chapters send you to, and quests your picked ending says not to finish.</summary>
+public sealed record StoryFocus(HashSet<string> TaskIds, HashSet<string> MapNames, HashSet<string> Avoid);
 
 /// <summary>Suggests a map and a handful of quests for one raid, instead of everything that has work there.</summary>
 public static class RaidPlanner
@@ -42,18 +43,22 @@ public static class RaidPlanner
         var level = p.Level ?? Planner.ComputeFloors(d, p).Level;
 
         var result = new List<RaidSuggestion>();
-        foreach (var maps in d.Maps.Values.Where(m => m.Extracts.Length > 0 && Playable(m.Name, level)).GroupBy(m => m.Name))
+        foreach (var maps in d.Maps.Values.GroupBy(m => m.Name))
         {
             var ids = maps.Select(m => m.Id).ToHashSet();
             var all = views.Select(v => Rate(d, p, v, ids, goal, wanted, stash)).OfType<Candidate>()
+                .Select(c => Avoided(c) ? c with { Pick = c.Pick with { Why = ["your ending says not to finish this", .. c.Pick.Why] } } : c)
                 .OrderByDescending(c => c.Pick.Score).ThenBy(c => c.Pick.Name).ToList();
             if (all.Count == 0) continue;
-            var (picks, value) = Choose(all);
+            var (picks, value) = Choose(all.Where(c => !Avoided(c)).ToList());
             if (goal == RaidGoal.Story && story?.MapNames.Contains(maps.Key) == true) value *= 1.25;
             result.Add(new RaidSuggestion(maps.Key, [.. ids], Math.Round(value, 1),
-                [.. picks.Select(c => c.Pick)], [.. all.Except(picks).Select(c => c.Pick)]));
+                [.. picks.Select(c => c.Pick)], [.. all.Where(c => !picks.Contains(c)).Select(c => c.Pick)],
+                Playable(maps.Key, level) && maps.Any(m => m.Extracts.Length > 0)));
         }
-        return [.. result.OrderByDescending(r => r.Score).ThenBy(r => r.MapName)];
+        return [.. result.OrderByDescending(r => r.Raidable).ThenByDescending(r => r.Score).ThenBy(r => r.MapName)];
+
+        bool Avoided(Candidate c) => story?.Avoid.Contains(c.Task.Id) == true;
     }
 
     /// <summary>Tutorial maps can't be raided, and Ground Zero has one version up to level 20 and one from 21.</summary>
@@ -114,7 +119,7 @@ public static class RaidPlanner
 
     /// <summary>The best set, trying each of the top quests as the first one: a lone good quest far away shouldn't decide the raid.</summary>
     private static (List<Candidate> Picks, double Value) Choose(List<Candidate> all) =>
-        all.Take(8).Select(first => ChooseFrom(first, all)).MaxBy(x => x.Value);
+        all.Count == 0 ? ([], 0) : all.Take(8).Select(first => ChooseFrom(first, all)).MaxBy(x => x.Value);
 
     /// <summary>Adds whichever quest is worth most next, counting how close it is to the ones already picked.</summary>
     private static (List<Candidate> Picks, double Value) ChooseFrom(Candidate first, List<Candidate> all)

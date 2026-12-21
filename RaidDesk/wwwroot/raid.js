@@ -10,7 +10,7 @@ let suggested = null;    // last /api/raidplan answer
 let raidMap = null;      // map name picked on the plan
 let showOthers = false;
 
-// "mode|map name" -> { ids: [quest ids] or null (follow the suggestion), extract: name or '', frozen: true when a raid fixed it }
+// "mode|map name" -> { ids: [quest ids] or null (follow the suggestion), extract: name or '' }
 const plans = JSON.parse(localStorage.getItem('rd.plan') || '{}');
 const savePlans = () => localStorage.setItem('rd.plan', JSON.stringify(plans));
 const planEntry = (name) => (plans[`${state.mode}|${name}`] ??= { ids: null, extract: '' });
@@ -21,30 +21,36 @@ async function loadSuggested() {
 }
 const suggestionFor = (name) => suggested?.maps.find((m) => m.mapName === name) ?? null;
 
+/** You're in a raid on this map right now, so its plan is the one it started with. */
+const inRaidOn = (name) => !!raidSnap && !raidSnap.done && raidSnap.mapName === name && raidSnap.mode === state.mode
+  && raidSnap.key === raidKeyNow() && RAIDING.includes(state.raid.phase);
+
 /** The quests planned for a map. Ones with nothing left to do there drop out by themselves. */
 function planFor(name) {
   const p = planEntry(name);
   const s = suggestionFor(name);
   const possible = s ? [...s.picks, ...s.others].map((q) => q.taskId) : [];
-  const ids = p.ids ? p.ids.filter((id) => possible.includes(id)) : (s?.picks ?? []).map((q) => q.taskId);
-  return { ids, extract: p.extract, manual: !!p.ids && !p.frozen };
+  const own = inRaidOn(name) ? raidSnap.ids : p.ids;
+  const ids = own ? own.filter((id) => possible.includes(id)) : (s?.picks ?? []).map((q) => q.taskId);
+  return { ids, extract: p.extract, manual: !!p.ids && !inRaidOn(name) };
 }
 
 function setInPlan(name, id, yes) {
   const ids = planFor(name).ids.filter((x) => x !== id);
   if (yes) ids.push(id);
-  Object.assign(planEntry(name), { ids, frozen: false });
-  savePlans();
-  // Changing the plan during a raid changes what the recap asks about.
-  const r = raidSnap;
-  if (r && !r.done && r.mapName === name && r.key === raidKeyNow() && RAIDING.includes(state.raid.phase)) {
-    r.ids = yes ? [...new Set([...r.ids, id])] : r.ids.filter((x) => x !== id);
-    saveSnap();
-  }
+  if (!inRaidOn(name)) { planEntry(name).ids = ids; savePlans(); return; }
+  // During a raid the change is for this raid only, and the recap asks about it.
+  raidSnap.ids = ids;
+  saveSnap();
+  const snap = raidSnap;
+  if (yes) api.get('/api/tasks').then((tasks) => {
+    for (const o of tasks.find((t) => t.id === id)?.objectives ?? []) snap.before[o.id] ??= o.done;
+    if (raidSnap === snap) saveSnap();
+  });
 }
 
 function resetPlan(name) {
-  Object.assign(planEntry(name), { ids: null, frozen: false });
+  planEntry(name).ids = null;
   savePlans();
 }
 
@@ -63,10 +69,11 @@ async function freezeRaid() {
   const [tasks] = await Promise.all([api.get('/api/tasks'), loadSuggested()]);
   if (raidSnap?.key === key || state.mode !== mode) return;
   const plan = planFor(mapName);
-  if (!plan.manual) { Object.assign(planEntry(mapName), { ids: plan.ids, frozen: true }); savePlans(); }
+
   const before = {};
   for (const t of tasks) if (plan.ids.includes(t.id)) for (const o of t.objectives) before[o.id] = o.done;
   raidSnap = { key, mode, mapName, ids: plan.ids, before, done: false };
+  raidMap = mapName; // the plan page shows this raid's plan until its recap is finished
   saveSnap();
 }
 
@@ -87,7 +94,7 @@ function finishRecap(snap) {
   recapOpen = false;
   raidSnap = { ...snap, done: true };
   saveSnap();
-  if (planEntry(snap.mapName).frozen) resetPlan(snap.mapName);
+  raidMap = null;
   render();
 }
 
@@ -231,14 +238,14 @@ async function renderRaid() {
   const [tasks, story] = await Promise.all([recap ? api.get('/api/tasks') : null, goal === 'story' ? api.get('/api/story').catch(() => null) : null]);
   // The page was closed during that raid: count from how things are now, so what you tick stays listed.
   if (recap && !recap.before) recap.before = Object.fromEntries(tasks.flatMap((t) => t.objectives.map((o) => [o.id, o.done])));
-  const list = suggested.maps;
+  const list = suggested.maps.filter((x) => x.raidable || inRaidOn(x.mapName));
   const m = list.find((x) => x.mapName === raidMap) ?? list[0];
   const byId = new Map([...plan.active, ...plan.available].map((t) => [t.id, t]));
 
   let body;
   let mine = null;
   if (!m) {
-    body = '<h1 class="raid-map">No raid work yet</h1><p class="note">Accept quests in game and they show up here.</p>';
+    body = '<h1 class="raid-map">No raid work yet</h1><p class="note">Accept quests in game and they show up here.</p><p><a href="#raid/map">Open the map</a></p>';
   } else {
     mine = planFor(m.mapName);
     const all = [...m.picks, ...m.others];
@@ -252,7 +259,7 @@ async function renderRaid() {
           <p class="raid-sum">${plural(picks.length, 'quest')}${finish ? `, <b>${finish}</b> you can finish here` : ''}${mine.manual ? ' <button class="btn small quiet" type="button" id="planReset">Back to the suggestion</button>' : ''}</p></div>
         <button class="btn primary big" type="button" id="openMap">Open map</button>
       </div>
-      <section id="packing" class="packing" hidden></section>
+      <section id="packing" class="packing" ${packed.map === m.mapName && packed.html ? '' : 'hidden'}>${packed.map === m.mapName ? packed.html : ''}</section>
       ${storyNote(story, m)}
       <ol class="picks">${picks.map((q, i) => pickHtml(q, byId.get(q.taskId), m.mapIds, i + 1)).join('') || '<li class="note">No quests in this raid. Add some below.</li>'}</ol>
       ${rest.length ? `<details class="others" id="others" ${showOthers ? 'open' : ''}><summary>Add another quest <span class="count">${rest.length}</span></summary>
@@ -315,13 +322,26 @@ function storyNote(s, m) {
   return open.length ? `<p class="story-note">Story chapters that use this map: ${open.map((c) => `<b>${esc(c.name)}</b>`).join(', ')}. <a href="#progress/story">See the steps</a></p>` : '';
 }
 
+/** Saves what an objective's box or +/- button stands for. The buttons move on at once, so quick clicks all count. */
+function setObjective(b) {
+  const value = Math.max(0, Math.min(Number(b.dataset.count), Number(b.dataset.v)));
+  const step = b.closest('.stepper');
+  if (step) {
+    const [less, more] = $$('[data-obj]', step);
+    less.dataset.v = value - 1;
+    more.dataset.v = value + 1;
+    $('span', step).textContent = `${value}/${b.dataset.count}`;
+  }
+  return api.post(`/api/objectives/${b.dataset.obj}`, { value });
+}
+
 function wireRecap(snap) {
   const box = $('.recap', main);
   const keep = () => { if (raidSnap?.key !== snap.key) { raidSnap = snap; saveSnap(); } };
   for (const b of $$('[data-obj]', box)) {
     b.addEventListener(b.tagName === 'INPUT' ? 'change' : 'click', () => {
       keep();
-      api.post(`/api/objectives/${b.dataset.obj}`, { value: Math.max(0, Math.min(Number(b.dataset.count), Number(b.dataset.v))) });
+      setObjective(b);
     });
   }
   for (const b of $$('[data-set]', box)) b.addEventListener('click', () => { keep(); api.post(`/api/tasks/${b.dataset.task}`, { status: b.dataset.set }); });
@@ -330,13 +350,15 @@ function wireRecap(snap) {
 }
 
 let packingKey = null;
+const packed = { map: '', html: '' }; // the last list, shown while the next one loads so the page doesn't jump
 async function drawPacking(m, ids) {
   const key = (packingKey = `${m.mapName}|${ids.join(',')}`);
-  if (!ids.length) return;
+  if (!ids.length) { packed.html = ''; $('#packing').hidden = true; return; }
   const s = await api.get(`/api/setup?map=${encodeURIComponent(m.mapIds[0])}&tasks=${ids.map(encodeURIComponent).join(',')}`).catch(() => null);
   const box = $('#packing');
   if (!box || packingKey !== key) return;
   const html = loadoutHtml(s);
+  Object.assign(packed, { map: m.mapName, html });
   box.hidden = !html;
   box.innerHTML = html;
 }

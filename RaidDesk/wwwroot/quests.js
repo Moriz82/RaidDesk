@@ -75,6 +75,9 @@ async function renderQuests() {
   questList = tasks;
   const f = questFilter;
   const count = (s) => questList.filter((t) => t.status === s).length;
+  // The open quest stays on screen while it reloads, so the panel keeps its place.
+  const was = $('#qPanel');
+  const old = was && sub && was.dataset.for === sub ? { id: sub, html: was.innerHTML } : null;
   const ok = show(key === routeKey() ? key : routeKey(), `<div class="quests">
     <div class="q-left">
       <div class="toolbar">
@@ -86,7 +89,7 @@ async function renderQuests() {
       </div>
       <div class="q-list" id="qList" data-scroll="quests">${questListHtml()}${sweepNote()}</div>
     </div>
-    <aside class="q-panel" id="qPanel" data-scroll="quest"></aside>
+    <aside class="q-panel" id="qPanel" data-scroll="quest" data-for="${esc(old?.id ?? '')}">${old?.html ?? ''}</aside>
   </div>`);
   if (!ok) return;
   const redraw = () => { $('#qList').innerHTML = questListHtml() + sweepNote(); };
@@ -103,9 +106,9 @@ async function renderQuests() {
   });
   $('#qPanel').addEventListener('click', (e) => {
     const set = e.target.closest('button[data-set]');
-    if (set) { api.post(`/api/tasks/${sub}`, { status: set.dataset.set }); return; }
+    if (set) { api.post(`/api/tasks/${e.currentTarget.dataset.for}`, { status: set.dataset.set }); return; }
     const o = e.target.closest('[data-obj]');
-    if (o) api.post(`/api/objectives/${o.dataset.obj}`, { value: Math.max(0, Math.min(Number(o.dataset.count), Number(o.dataset.v))) });
+    if (o) setObjective(o);
   });
   drawQuestPanel();
 }
@@ -158,15 +161,20 @@ async function drawQuestPanel() {
   const id = sub;
   const t = questList.find((x) => x.id === id);
   if (!t) {
+    panel.dataset.for = '';
     panel.innerHTML = `<p class="empty">${id ? 'That quest isn’t in your list. It may be for the other faction.' : 'Pick a quest to see what to do, what to take and what it gives.'}</p>`;
     return;
   }
-  const at = panel.scrollTop;
   const c = await getCard(id).catch(() => null);
+  // Usually already loaded; otherwise the quest shows first and the wiki's part follows.
+  const early = await Promise.race([getWiki(id), new Promise((done) => setTimeout(done, 30))]);
   if (sub !== id || !panel.isConnected) return;
   if (!c) { panel.innerHTML = '<p class="empty">Couldn’t load this quest.</p>'; return; }
-  panel.innerHTML = `<div class="taskcard docked">${cardHtml(c, undefined, questSteps(t))}</div>${questFixes(t)}`;
+  const at = panel.scrollTop;
+  panel.dataset.for = id;
+  panel.innerHTML = `<div class="taskcard docked">${cardHtml(c, early, questSteps(t))}</div>${questFixes(t)}`;
   panel.scrollTop = at;
+  if (early !== undefined) return;
   const wiki = await getWiki(id);
   if (sub === id && panel.isConnected) $('.tc-dialogue', panel).textContent = wiki?.dialogue ?? '';
   if (sub === id && panel.isConnected) $('.tc-warn', panel).innerHTML = warnHtml(questWarnings(c, wiki));
