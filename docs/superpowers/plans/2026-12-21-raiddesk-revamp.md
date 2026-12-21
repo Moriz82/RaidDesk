@@ -46,7 +46,7 @@
 - Missing keys (scan present, key not in it): -8 each, max -24. No scan: no penalty.
 - Not started yet: -12, with why "accept from {trader} first".
 - Kappa: quests that are Kappa or lead to one x1.6, others x0.4. Story: focus quests or ones leading to them x2, others x0.6; map score x1.25 if in `MapNames`.
-- Picking is greedy: value + closeness, where closeness = 15 x max(0, 1 - d/300) and d is the shortest distance between its spots and any picked quest's spots. Take up to 6. After 3, stop when the next one is worth under 40% of the first pick's value.
+- Picking is greedy: value + closeness, where closeness = 15 x max(0, 1 - d/300) and d is the shortest distance between its spots and any picked quest's spots. Take up to 6. After 3, stop when the next one is worth under 40% of the best pick. Each of the top 8 quests is tried as the first pick and the best set wins.
 - Never pick two quests that fail each other (`FailsWhen`).
 - Leave out maps without extracts, "Tutorial" maps, "Ground Zero" from level 21, and "Ground Zero 21+" below it.
 

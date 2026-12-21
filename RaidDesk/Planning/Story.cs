@@ -152,6 +152,28 @@ public sealed class StoryData
         return true;
     }
 
+    /// <summary>
+    /// What the "story ending" raid goal works on: quests that the ending's requirements and its unfinished chapters
+    /// name, and those chapters' maps. A quest named in a "Do NOT ..." line is left out even if another line names it.
+    /// With no ending picked, every ending and chapter counts.
+    /// </summary>
+    public StoryFocus FocusFor(GameDataSnapshot data, ModeProgress p)
+    {
+        static IEnumerable<string> Texts(JsonNode? list) => (list as JsonArray)?.Select(x => x?.ToString() ?? "") ?? [];
+        var ending = p.Story.Ending;
+        var chapters = ChaptersFor(ending).Where(c => p.Story.Chapters.GetValueOrDefault((string?)c["id"] ?? "") != "completed").ToArray();
+        var endings = ending == null ? Endings.Select(Ending) : [Ending(ending)];
+        var lines = chapters.SelectMany(c => Texts(c["objectives"]))
+            .Concat(endings.SelectMany(e => Texts(e?["requirements"]))).ToArray();
+        var avoid = lines.Where(l => l.StartsWith("Do not ", StringComparison.OrdinalIgnoreCase)).ToArray();
+        var follow = lines.Except(avoid).ToArray();
+        // Short names ("Debut") turn up in ordinary sentences, so only longer ones count as a mention.
+        bool Named(string[] where, TaskInfo t) => t.Name.Length >= 10 && where.Any(l => l.Contains(t.Name, StringComparison.OrdinalIgnoreCase));
+        return new StoryFocus(
+            data.Tasks.Values.Where(t => Named(follow, t) && !Named(avoid, t)).Select(t => t.Id).ToHashSet(),
+            chapters.SelectMany(c => Texts(c["maps"])).ToHashSet());
+    }
+
     /// <summary>The same items as needs for the planner, so they're kept instead of sold.</summary>
     public List<ExtraNeed> NeedsFor(GameDataSnapshot data, ModeProgress p) =>
         ItemsFor(data, p)

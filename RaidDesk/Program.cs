@@ -133,6 +133,36 @@ app.MapGet("/api/plan", (LiveState live, ProgressStore progress, GameDataService
     return Results.Ok(Planner.Build(d, p, live.Mode, stash.Snapshot(live.Mode), story.NeedsFor(d, p)));
 });
 
+// The raid plan: per map, the 3-6 quests that fit together best. ?goal=quick (default), kappa or story.
+app.MapGet("/api/raidplan", (string? goal, LiveState live, ProgressStore progress, GameDataService data, StashStore stash, StoryData story) =>
+{
+    if (data.Current is not { } d) return Results.StatusCode(503);
+    var p = progress.Snapshot(live.Mode);
+    var s = stash.Snapshot(live.Mode);
+    var g = goal switch { "kappa" => RaidGoal.Kappa, "story" => RaidGoal.Story, _ => RaidGoal.Quick };
+    var maps = RaidPlanner.Suggest(d, p, g, s.ScannedAt == null ? null : s.Items, g == RaidGoal.Story ? story.FocusFor(d, p) : null);
+    return Results.Ok(new { goal = g.ToString().ToLowerInvariant(), scanned = s.ScannedAt != null, maps });
+});
+
+// The search box: quests and items (keys are items) by name, the ones starting with the text first.
+app.MapGet("/api/search", (string? q, LiveState live, ProgressStore progress, GameDataService data) =>
+{
+    if (data.Current is not { } d) return Results.StatusCode(503);
+    q = q?.Trim() ?? "";
+    if (q.Length < 2) return Results.Ok(new { quests = Array.Empty<object>(), items = Array.Empty<object>() });
+    bool Has(string s) => s.Contains(q, StringComparison.OrdinalIgnoreCase);
+    int Rank(string s) => s.StartsWith(q, StringComparison.OrdinalIgnoreCase) ? 0 : 1;
+    return Results.Ok(new
+    {
+        quests = Planner.Tasks(d, progress.Snapshot(live.Mode)).Where(t => Has(t.Name))
+            .OrderBy(t => Rank(t.Name)).ThenBy(t => t.Status switch { "active" => 0, "available" => 1, "locked" => 2, _ => 3 }).ThenBy(t => t.Name)
+            .Take(8).Select(t => new { t.Id, t.Name, t.Trader, t.Status, t.Kappa }),
+        items = d.Items.Values.Where(i => !i.Types.Contains("preset") && (Has(i.Name) || Has(i.ShortName)))
+            .OrderBy(i => Math.Min(Rank(i.Name), Rank(i.ShortName))).ThenBy(i => i.Name.Length)
+            .Take(8).Select(i => new { i.Id, i.Name, i.ShortName, i.IconLink, bg = i.BackgroundColor, isKey = i.Types.Contains("keys") }),
+    });
+});
+
 app.MapGet("/api/stash", (LiveState live, StashStore stash, GameDataService data) =>
 {
     var s = stash.Snapshot(live.Mode);
@@ -411,7 +441,7 @@ app.MapGet("/api/dev/quests", async (string? ids, LiveState live, ProgressStore 
 
 // What to take into a raid for the quests you picked: items to plant, mark or use, keys, gear to wear, weapons,
 // conditions, and what fails each quest. ?tasks=id,id&map=mapId (map optional: everything the quests need).
-app.MapGet("/api/setup", (string tasks, string? map, LiveState live, ProgressStore progress, GameDataService data, WikiService wiki) =>
+app.MapGet("/api/setup", (string tasks, string? map, LiveState live, ProgressStore progress, GameDataService data, StashStore stash, WikiService wiki) =>
 {
     if (data.Current is not { } d) return Results.StatusCode(503);
     var p = progress.Snapshot(live.Mode);
@@ -421,14 +451,15 @@ app.MapGet("/api/setup", (string tasks, string? map, LiveState live, ProgressSto
         .Where(d.Tasks.ContainsKey).Distinct().Take(40).Select(id => d.Tasks[id]).ToArray();
     var setups = list.Select(t => (task: t, setup: QuestGuide.For(d, t, p.Objectives, mapIds))).ToArray();
 
+    var scan = stash.Snapshot(live.Mode);
     // The same item for several quests is one line with the counts added up.
     var bring = setups.SelectMany(x => x.setup.Bring.Select(b => (b, x.task)))
         .GroupBy(x => x.b.Id)
-        .Select(g => new { id = g.Key, name = g.First().b.Name, count = g.Sum(x => x.b.Count), forWhat = g.Select(x => $"{x.task.Name}: {x.b.For}").Distinct().ToArray(), icon = d.Items.GetValueOrDefault(g.Key)?.IconLink, bg = d.Items.GetValueOrDefault(g.Key)?.BackgroundColor })
+        .Select(g => new { id = g.Key, have = scan.Items.GetValueOrDefault(g.Key), name = g.First().b.Name, count = g.Sum(x => x.b.Count), forWhat = g.Select(x => $"{x.task.Name}: {x.b.For}").Distinct().ToArray(), icon = d.Items.GetValueOrDefault(g.Key)?.IconLink, bg = d.Items.GetValueOrDefault(g.Key)?.BackgroundColor })
         .ToArray();
     var keys = setups.SelectMany(x => x.setup.Keys.Select(k => (k, x.task)))
         .GroupBy(x => x.k.Id)
-        .Select(g => new { id = g.Key, name = g.First().k.Name, forWhat = g.Select(x => x.task.Name).Distinct().ToArray(), icon = d.Items.GetValueOrDefault(g.Key)?.IconLink, bg = d.Items.GetValueOrDefault(g.Key)?.BackgroundColor })
+        .Select(g => new { id = g.Key, have = scan.Items.GetValueOrDefault(g.Key), name = g.First().k.Name, forWhat = g.Select(x => x.task.Name).Distinct().ToArray(), icon = d.Items.GetValueOrDefault(g.Key)?.IconLink, bg = d.Items.GetValueOrDefault(g.Key)?.BackgroundColor })
         .ToArray();
 
     // Warnings are what fails a quest (the game data's fail rules, and notes that say "fail"): always shown.
@@ -445,6 +476,7 @@ app.MapGet("/api/setup", (string tasks, string? map, LiveState live, ProgressSto
     }
     return Results.Ok(new
     {
+        scanned = scan.ScannedAt != null,
         bring,
         keys,
         wear = setups.SelectMany(x => x.setup.Wear),
